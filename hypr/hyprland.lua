@@ -72,6 +72,11 @@ hl.config({
         force_split = 2, -- new windows always open right/bottom (Omarchy-style)
     },
 
+    xwayland = {
+        -- Draw X11 apps at native pixels instead of upscaling them (blurry at 1.25).
+        force_zero_scaling = true,
+    },
+
     misc = {
         disable_hyprland_logo = true,
         disable_splash_rendering = true,
