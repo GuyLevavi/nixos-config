@@ -6,29 +6,27 @@
   ...
 }:
 let
-  # Noctalia has no theme template for zed/tmux/nvim/opencode, so one hook
+  # Noctalia has no theme template for tmux/nvim/opencode, so one hook
   # script rewrites each consumer's theme. Builtin names live in one table so
   # the arms cannot drift from the palette Noctalia reports; opencode gets a
   # theme generated from that palette instead (no builtin tracks it).
   builtinThemes = {
-    "Ayu" = { dark = "Ayu Dark"; light = "Ayu Light"; nvim = { dark = "ayu-dark"; light = "ayu-light"; }; };
-    "Catppuccin" = { dark = "Catppuccin Mocha"; light = "Catppuccin Latte"; nvim = { dark = "catppuccin-mocha"; light = "catppuccin-latte"; }; };
-    "Dracula" = { dark = "Dracula"; light = "Dracula Light (Alucard)"; nvim = { dark = "dracula"; light = "dracula"; }; };
-    "Eldritch" = { dark = "Eldritch"; light = "Eldritch Dusk"; nvim = { dark = "eldritch"; light = "eldritch"; }; };
-    "Gruvbox" = { dark = "Gruvbox Dark"; light = "Gruvbox Light"; nvim = { dark = "gruvbox"; light = "gruvbox"; }; };
-    "Kanagawa" = { dark = "Kanagawa Wave"; light = "Kanagawa Lotus"; nvim = { dark = "kanagawa-wave"; light = "kanagawa-lotus"; }; };
-    "Nord" = { dark = "Nord Dark"; light = "Nord Light"; nvim = { dark = "nord"; light = "nord"; }; };
-    "Rosé Pine" = { dark = "Rosé Pine"; light = "Rosé Pine Dawn"; nvim = { dark = "rose-pine"; light = "rose-pine-dawn"; }; };
-    "Tokyo-Night" = { dark = "Tokyo Night"; light = "Tokyo Night Light"; nvim = { dark = "tokyonight-night"; light = "tokyonight-day"; }; };
+    "Ayu" = { dark = "ayu-dark"; light = "ayu-light"; };
+    "Catppuccin" = { dark = "catppuccin-mocha"; light = "catppuccin-latte"; };
+    "Dracula" = { dark = "dracula"; light = "dracula"; };
+    "Eldritch" = { dark = "eldritch"; light = "eldritch"; };
+    "Gruvbox" = { dark = "gruvbox"; light = "gruvbox"; };
+    "Kanagawa" = { dark = "kanagawa-wave"; light = "kanagawa-lotus"; };
+    "Nord" = { dark = "nord"; light = "nord"; };
+    "Rosé Pine" = { dark = "rose-pine"; light = "rose-pine-dawn"; };
+    "Tokyo-Night" = { dark = "tokyonight-night"; light = "tokyonight-day"; };
   };
-  caseArms =
-    mk:
-    lib.concatStrings (
-      (map (n: mk n builtinThemes.${n}) (lib.attrNames builtinThemes))
-      ++ [ "          *) ;;" ]
-    );
-  zedCase = caseArms (n: t: "          \"${n}\") dark=\"${t.dark}\"; light=\"${t.light}\" ;;\n");
-  nvimCase = caseArms (n: t: "          \"${n}\") scheme=\"${t.nvim.dark}\"; [ \"$mode\" = light ] && scheme=\"${t.nvim.light}\" ;;\n");
+  nvimCase = lib.concatStrings (
+    lib.mapAttrsToList (
+      n: t: "          \"${n}\") scheme=\"${t.dark}\"; [ \"$mode\" = light ] && scheme=\"${t.light}\" ;;\n"
+    ) builtinThemes
+    ++ [ "          *) ;;" ]
+  );
 
   themeSync = pkgs.writeShellApplication {
     name = "noctalia-theme-sync";
@@ -52,33 +50,6 @@ let
         name="''${line#* }"
         mode="$(noctalia msg theme-mode-get 2>/dev/null || true)"
         [ "$mode" = "light" ] || mode="dark"
-      }
-
-      # theme block of ~/.config/zed/settings.json; seed in home/zed.nix, and
-      # zed live-reloads the file.
-      sync_zed() {
-        get_scheme || return 0
-        local dark="Catppuccin Mocha" light="Catppuccin Latte" target
-        if [ "$source" = "builtin" ]; then
-          case "$name" in
-      ${zedCase}
-          esac
-        fi
-
-        target="$cfg/zed/settings.json"
-        mkdir -p "$(dirname "$target")"
-        [ -f "$target" ] || printf '{}\n' >"$target"
-
-        # Unchanged -> no write; every write makes zed reload settings.
-        if jq -e --arg d "$dark" --arg l "$light" --arg m "$mode" \
-          '.theme.mode == $m and .theme.dark == $d and .theme.light == $l' "$target" >/dev/null 2>&1; then
-          return 0
-        fi
-
-        # write-then-rename so zed never reads a half-written file
-        jq --arg d "$dark" --arg l "$light" --arg m "$mode" \
-          '.theme = {mode: $m, dark: $d, light: $l}' "$target" >"$target.tmp"
-        mv -f "$target.tmp" "$target"
       }
 
       # Palette slots filled by get_palette below.
@@ -261,7 +232,6 @@ let
         fi
       }
 
-      sync_zed || true
       sync_nvim || true
       sync_tmux || true
       sync_opencode || true
@@ -458,10 +428,4 @@ in
       };
     };
   };
-
-  # A rebuild re-seeds the Nix theme block into settings.json (Nix wins the
-  # merge) and `started` doesn't fire on a live session — re-sync after it.
-  home.activation.themeSync = lib.hm.dag.entryAfter [ "zedSettingsActivation" ] ''
-    run ${syncTheme} || true
-  '';
 }

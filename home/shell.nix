@@ -49,8 +49,8 @@ in
 {
   programs = {
     # Keep bash as login shell (modules/core.nix); exec into fish on interactive
-    # start, unless the parent is fish (you typed it) or there's no tty (Zed's
-    # env capture runs `bash -l -i -c`).
+    # start, unless the parent is fish (you typed it) or there's no tty
+    # (apps capture the env with `bash -l -i -c`).
     bash = {
       enable = true;
       initExtra = ''
@@ -95,19 +95,15 @@ in
     starship = {
       enable = true;
       enableBashIntegration = false;
-      enableFishIntegration = true;
       enableNushellIntegration = false; # atuin-aware copy in nushell.extraConfig
     };
     zoxide = {
       enable = true;
       enableBashIntegration = false;
-      enableFishIntegration = true;
-      enableNushellIntegration = true;
     };
     atuin = {
       enable = true;
       enableBashIntegration = false;
-      enableFishIntegration = true;
       enableNushellIntegration = false; # see nushell.extraConfig
       settings = {
         auto_sync = false;
@@ -117,7 +113,6 @@ in
     fzf = {
       enable = true;
       enableBashIntegration = false;
-      enableFishIntegration = true;
       historyWidget.command = ""; # atuin owns Ctrl-R; fzf keeps Ctrl-T/Alt-C
     };
 
@@ -125,7 +120,6 @@ in
     direnv = {
       enable = true;
       nix-direnv.enable = true;
-      enableNushellIntegration = true;
       silent = true;
     };
 
@@ -144,15 +138,11 @@ in
     };
     lazygit = {
       enable = true;
-      # `|` cycles pagers. Output is piped, so delta can't detect the background: --dark is its fallback anyway.
+      # Output is piped, so delta can't detect the background: --dark is its fallback anyway.
       settings.git.diffRenderers = [
         {
           colorArg = "always";
           command = ''delta --dark --paging=never --hyperlinks --hyperlinks-file-link-format="lazygit-edit://{path}:{line}"'';
-        }
-        {
-          type = "extDiff";
-          command = "${pkgs.difftastic}/bin/difft --color=always";
         }
       ];
     };

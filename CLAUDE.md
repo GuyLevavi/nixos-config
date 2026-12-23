@@ -37,12 +37,10 @@ modules/laptop.nix              # power, lid, bluetooth, touchpad, firmware — 
 hosts/phone/                    # nix-on-droid (aarch64, proot): no NixOS modules apply
 home/phone.nix                  # the phone's home/default.nix: shell.nix + agents.nix + CLI tools, repo at ~/nixos-config
 home/default.nix                # ownership rule (Noctalia vs Nix), out-of-store symlinks for live files
-home/noctalia.nix               # the shell (user service) + zed/tmux/nvim/opencode palette sync
+home/noctalia.nix               # the shell (user service) + tmux/nvim/opencode palette sync
 home/shell.nix                  # bash->fish exec, starship/zoxide/atuin/fzf, git/delta/lazygit/gh
 home/tmux.nix                   # workmux pkg/config, opencode + pi plugins, claude hooks; tmux.conf in tmux/
-home/lsp.nix                    # shared language-server list (zed + nvim)
-home/zed.nix                    # Zed editor config
-home/neovim.nix                 # LazyVim bootstrap + nixpkgs plugin set + grammars; user config in nvim/
+home/neovim.nix                 # LazyVim bootstrap + nixpkgs plugin set + grammars + language servers; user config in nvim/
 home/programs.nix               # terminal, core CLI, media tools
 home/agents.nix                 # opencode 2, pi, Pi Roam — every host, so no desktop/systemd/path assumptions
 home/apps.nix                   # obsidian + rclone Google Drive bisync, spotify
@@ -105,18 +103,15 @@ seeds `config.toml`; the GUI's `~/.local/state/noctalia/settings.toml` overrides
 per-key. btop is split: theme file runtime-owned, `btop.conf` Nix-owned with
 `color_theme = "noctalia"` so the hook no-ops.
 
-Zed/tmux/nvim/opencode have no Noctalia template. One hook script
-(`noctalia-theme-sync`, `home/noctalia.nix`) rewrites the zed theme block,
+tmux/nvim/opencode have no Noctalia template. One hook script
+(`noctalia-theme-sync`, `home/noctalia.nix`) rewrites
 `~/.config/tmux/palette.conf` (accent read from nvim's lualine normal mode via
 headless nvim, so `sync_nvim` runs first; `primary` from `hypr/noctalia.lua` for
 non-builtin palettes), `~/.local/state/nvim/theme.lua` (a
 hand-tuned colorscheme plugin per builtin theme, from nixpkgs in
 `home/neovim.nix`) and the opencode theme: a palette-derived custom theme
 `~/.config/opencode/themes/noctalia.json` selected via `theme.name` in
-`~/.config/opencode/cli.json` (runtime-owned; opencode 2 ignores `tui.json`). The zed/nvim theme-name map lives in one Nix table next to the script. A
-`home.activation` entry re-runs it after
-`zedSettingsActivation`, because `rb` re-seeds the zed block from Nix and
-`started` doesn't fire on a live session. workmux's config, OpenCode status
+`~/.config/opencode/cli.json` (runtime-owned; opencode 2 ignores `tui.json`). The nvim theme-name map is a Nix table next to the script. workmux's config, OpenCode status
 plugin and Claude status hooks are Nix-owned in `home/tmux.nix` from the pinned
 input. Claude writes `~/.claude/settings.json` at runtime, so an activation step
 merges the hooks in, replacing only `workmux …` hook entries.
@@ -126,26 +121,19 @@ merges the hooks in, replacing only `workmux …` hook entries.
 `users.users.${username}.shell = pkgs.bash` (`modules/core.nix`) keeps POSIX
 semantics for scripts/systemd/`bash -c`. `home/shell.nix` execs into fish on
 interactive start unless the parent is fish (you typed it) or there is no tty
-(Zed captures its env with `bash -l -i -c`; an unconditional exec eats the
+(apps capture the env with `bash -l -i -c`; an unconditional exec eats the
 command and worktrees lose their PATH). starship/zoxide/atuin/fzf use
-home-manager's `enableFishIntegration`.
+home-manager's shell integrations, on by default.
 nushell is secondary: typed from fish, never a login shell, with the same
 integrations; starship's `shell` module prints `nu` only there.
 
-### Editors: Zed + Neovim + OpenCode
+### Editor: Neovim
 
-`home/lsp.nix` is the single language-server list: zed gets it via
-`extraPackages`, nvim via `programs.neovim.extraPackages` (`home/neovim.nix`),
-opencode 2 runs no language servers. zed's choosing
-(basedpyright over pyright, nixd over nil, ruff formatter) is in its
-`userSettings.languages`. Zed is the default editor (`zeditor -w`); nvim is the
-terminal fallback: LazyVim with every plugin from nixpkgs (`home/neovim.nix`,
-Mason off, nothing cloned) and user config in `nvim/lua/`. Its wrapper appends
-`home/lsp.nix` to PATH, so a dev shell's zls/rust-analyzer win. Panels dock
-right; `ctrl-b` toggles the right dock (there is no left dock for stock `ToggleLeftDock` to open). Extensions are
-registry ids downloaded at runtime; removed ones are never uninstalled. With
-`mutableUserSettings = true` activation deep-merges Nix over the live settings
-(Nix wins per key; removed keys linger). Sign-in lives in gnome-keyring.
+LazyVim is `$EDITOR`, with every plugin from nixpkgs (`home/neovim.nix`, Mason off,
+nothing cloned) and user config in `nvim/lua/`. Its wrapper appends the language
+servers to PATH, so a dev shell's own copies win. A grammar missing from the list
+in `home/neovim.nix` that LazyVim or an extra asks for gets compiled at startup.
+opencode 2 runs no language servers.
 
 ### Agents: opencode 2, pi, Pi Roam
 

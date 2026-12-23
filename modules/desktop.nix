@@ -67,8 +67,7 @@ in
     gvfs.enable = true; # Nautilus: mount drives
     tumbler.enable = true; # Nautilus: thumbnails
 
-    # Secret Service for Zed's sign-in; without it, a sign-in lasts only until
-    # the app exits (org.freedesktop.secrets).
+    # Secret Service (org.freedesktop.secrets), where desktop apps and gh keep sign-ins.
     gnome.gnome-keyring.enable = true;
   };
 
@@ -90,6 +89,12 @@ in
       sansSerif = [ "Inter" ];
       emoji = [ "Noto Color Emoji" ];
     };
+  };
+
+  # Lets Nautilus open terminal apps (nvim); GLib doesn't know ghostty.
+  xdg.terminal-exec = {
+    enable = true;
+    settings.default = [ "com.mitchellh.ghostty.desktop" ];
   };
 
   xdg.portal = {

@@ -31,7 +31,7 @@ exec(mod, "Print", "screen-record")
 exec(mod, "Return", "ghostty")
 exec(mod, "B", "firefox")
 exec(mod, "E", "nautilus")
-exec(mod, "Z", "zeditor")
+exec(mod, "Z", "ghostty -e nvim")
 
 -- ------------------------------------------------------------------ windows ---
 hl.bind(key(mod, "Q"), hl.dsp.window.close())
