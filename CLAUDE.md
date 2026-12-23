@@ -29,11 +29,13 @@ sudo nix-env --list-generations --profile /nix/var/nix/profiles/system
 ## Layout
 
 ```
-flake.nix                       # inputs, mkHost, both hosts
+flake.nix                       # inputs, mkHost, both NixOS hosts, the phone
 hosts/                          # per-machine settings; hardware-configuration.nix is generated, don't edit
 modules/core.nix                # boot, nix settings, locale, user (bash login shell)
 modules/desktop.nix             # hyprland+uwsm, greetd, pipewire, fonts, podman, noctalia (system)
 modules/laptop.nix              # power, lid, bluetooth, touchpad, firmware — shared; both hosts are laptops
+hosts/phone/                    # nix-on-droid (aarch64, proot): no NixOS modules apply
+home/phone.nix                  # the phone's home/default.nix: shell.nix + agents.nix + CLI tools, repo at ~/nixos-config
 home/default.nix                # ownership rule (Noctalia vs Nix), out-of-store symlinks for live files
 home/noctalia.nix               # the shell (user service) + zed/tmux/nvim/opencode palette sync
 home/shell.nix                  # bash->fish exec, starship/zoxide/atuin/fzf, git/delta/lazygit/gh
@@ -164,6 +166,8 @@ so nothing starts it.
 
 ## Notes
 
+- `home/shell.nix` and `home/agents.nix` also run on the phone: no desktop, systemd or
+  `/etc/nixos` assumptions there
 - `system.stateVersion` and `home.stateVersion` are `"25.05"` — **do not change**
 - Both hosts import `modules/laptop.nix` — both are laptops
 - `gpubox` uses PRIME **sync** (dGPU always on, no `nvidia-offload` wrapper)

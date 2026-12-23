@@ -1,11 +1,13 @@
 # nixos
 
 Two laptops, one repo: Hyprland + Noctalia on NixOS unstable, at `/etc/nixos`.
+Plus an Android phone on nix-on-droid, which gets the terminal half.
 
 | host     | graphics                                     |
 | -------- | -------------------------------------------- |
 | `cpubox` | integrated only                              |
 | `gpubox` | iGPU + NVIDIA, PRIME sync (Steam lives here) |
+| `phone`  | none: terminal only, not NixOS               |
 
 ## Bootstrap
 
@@ -15,6 +17,31 @@ sudo nixos-rebuild switch --flake .#cpubox    # or .#gpubox
 ```
 
 Afterwards `rb` rebuilds and `update` bumps inputs first.
+
+### Phone
+
+The proot in the released app breaks on glibc 2.42+, so replace it before the
+first switch. In the Nix-on-Droid app:
+
+```sh
+p=/nix/store/dvf2ck9bkw7yyrlkjk87xz1anaxsgrd6-proot-termux-static-aarch64-unknown-linux-android-unstable-2026-02-20
+nix-store -r $p
+cp $p/bin/proot-static /bin/.proot-static.new && chmod u+w /bin/.proot-static.new
+```
+
+Close every session so the app exits, then reopen it. It should print
+"Installing new proot-static...". Then:
+
+```sh
+nix --extra-experimental-features 'nix-command flakes' shell github:NixOS/nixpkgs/nixos-24.05#git
+git clone https://github.com/GuyLevavi/nixos-config ~/nixos-config
+nix-on-droid switch --flake ~/nixos-config#phone \
+  --option extra-substituters https://cache.numtide.com \
+  --option extra-trusted-public-keys niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
+```
+
+Restart the app once more. Afterwards it is `git pull` and `rb`; inputs are
+bumped from a laptop. `nix-on-droid rollback` undoes a switch.
 
 ## Who owns what
 
@@ -42,6 +69,8 @@ Zed's `settings.json` is co-owned: every `rb` deep-merges Nix over it.
   = true` in `about:config`, or it fails silently.
 - **Noctalia follows nixpkgs.** A bump can rename config keys (build fails) or
   IPC verbs in `hypr/binds.lua` (fails only at runtime).
+- **Never `nix profile install` on the phone.** It creates a profile manifest that
+  makes later `nix-on-droid switch` runs fail; add packages to `home/phone.nix`.
 - **`open = true`** in `hosts/gpubox/nvidia.nix` needs Turing or newer (the
   RTX 4060 is Ada).
 
