@@ -1,19 +1,4 @@
 { pkgs, inputs, hostName, ... }:
-let
-  # One declaration for every editor — see home/lsp.nix.
-  lspPackages = import ./lsp.nix { inherit pkgs; };
-  # opencode ships only ripgrep on PATH; add the shared language servers so
-  # its `lsp` config can spawn nix-built binaries by name.
-  opencodeWithLsp = pkgs.symlinkJoin { # re-wrap the binary, don't rebuild it
-    name = "opencode-${pkgs.opencode.version}";
-    paths = [ pkgs.opencode ];
-    nativeBuildInputs = [ pkgs.makeWrapper ];
-    postBuild = ''
-      wrapProgram $out/bin/opencode \
-        --prefix PATH : ${pkgs.lib.makeBinPath lspPackages}
-    '';
-  };
-in
 {
   programs = {
     # Colours come from Noctalia's template at runtime; only non-colour settings
@@ -99,6 +84,5 @@ in
     # FHS variant so npx/uvx MCP servers find a normal /usr layout
     inputs.claude-desktop.packages.${pkgs.stdenv.hostPlatform.system}.claude-desktop-fhs
     claude-code # LSP stays plugin-per-language at runtime; no PATH wrapper
-    opencodeWithLsp # opencode + the shared language-server PATH
   ];
 }

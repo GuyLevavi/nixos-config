@@ -35,9 +35,11 @@ in
       status_format: false
     '';
     # From the same pinned revision as the package so the two never skew.
-    "opencode/plugins/workmux-status.ts".source =
-      "${inputs.workmux}/resources/opencode/plugins/workmux-status.ts";
+    "opencode/plugins/workmux-status".source =
+      "${inputs.workmux}/resources/opencode/v2/workmux-status";
   };
+  home.file.".pi/agent/extensions/workmux-status.ts".source =
+    "${inputs.workmux}/resources/pi/extensions/workmux-status.ts";
 
   home.activation.workmuxClaudeHooks = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     settings="$HOME/.claude/settings.json"
