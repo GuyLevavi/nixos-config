@@ -63,6 +63,28 @@ Maxwell 745, 750 and 750 Ti: those can use `nvidiaPackages.legacy_580` with
 
 Zed's `settings.json` is co-owned: every `rb` deep-merges Nix over it.
 
+## SSH
+
+`ssh cpubox`, `ssh gpubox` or `ssh oldbox` works from any box and the phone, on
+any network. It runs over Tailscale, whose own SSH server lets in only devices
+signed in to your account: no keys to copy, no sshd, no port open to the LAN or
+internet. Once per device, signing in to the same account:
+
+- **Box**: `sudo tailscale up --ssh`, then open the link it prints. Leaving out
+  `--ssh` turns the SSH server off until the next boot.
+- **Phone**: install the Tailscale Android app, sign in, and leave its VPN and
+  "Use Tailscale DNS" on.
+
+Then, in the [admin console](https://login.tailscale.com/admin/machines),
+disable key expiry for `oldbox`, or it drops off after 180 days until someone
+signs in at its keyboard. By default Tailscale asks you to confirm in a browser
+every 12 hours; change `check` to `accept` in the policy's `ssh` section to stop
+that.
+
+A sleeping laptop can't be reached. The phone only connects out. Tailscale lets
+your own devices past the firewall, so anything listening on all interfaces is
+reachable from them too.
+
 ## Things that will bite you
 
 - **Never `git checkout`/`reset`/`clean` `hypr/hyprland.lua` while Hyprland
