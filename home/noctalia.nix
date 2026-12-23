@@ -6,37 +6,30 @@
   ...
 }:
 let
-  # Noctalia has no theme template for zed/tmux/nvim/opencode, so one hook
-  # script rewrites each consumer's theme. Builtin names live in one table so
-  # the arms cannot drift from the palette Noctalia reports; opencode gets a
-  # theme generated from that palette instead (no builtin tracks it).
+  # Noctalia has no theme template for nvim, so a hook script rewrites its
+  # theme. tmux and opencode follow the terminal's colours.
   builtinThemes = {
-    "Ayu" = { dark = "Ayu Dark"; light = "Ayu Light"; nvim = { dark = "ayu-dark"; light = "ayu-light"; }; };
-    "Catppuccin" = { dark = "Catppuccin Mocha"; light = "Catppuccin Latte"; nvim = { dark = "catppuccin-mocha"; light = "catppuccin-latte"; }; };
-    "Dracula" = { dark = "Dracula"; light = "Dracula Light (Alucard)"; nvim = { dark = "dracula"; light = "dracula"; }; };
-    "Eldritch" = { dark = "Eldritch"; light = "Eldritch Dusk"; nvim = { dark = "eldritch"; light = "eldritch"; }; };
-    "Gruvbox" = { dark = "Gruvbox Dark"; light = "Gruvbox Light"; nvim = { dark = "gruvbox"; light = "gruvbox"; }; };
-    "Kanagawa" = { dark = "Kanagawa Wave"; light = "Kanagawa Lotus"; nvim = { dark = "kanagawa-wave"; light = "kanagawa-lotus"; }; };
-    "Nord" = { dark = "Nord Dark"; light = "Nord Light"; nvim = { dark = "nord"; light = "nord"; }; };
-    "Rosé Pine" = { dark = "Rosé Pine"; light = "Rosé Pine Dawn"; nvim = { dark = "rose-pine"; light = "rose-pine-dawn"; }; };
-    "Tokyo-Night" = { dark = "Tokyo Night"; light = "Tokyo Night Light"; nvim = { dark = "tokyonight-night"; light = "tokyonight-day"; }; };
+    "Ayu" = { dark = "ayu-dark"; light = "ayu-light"; };
+    "Catppuccin" = { dark = "catppuccin-mocha"; light = "catppuccin-latte"; };
+    "Dracula" = { dark = "dracula"; light = "dracula"; };
+    "Eldritch" = { dark = "eldritch"; light = "eldritch"; };
+    "Gruvbox" = { dark = "gruvbox"; light = "gruvbox"; };
+    "Kanagawa" = { dark = "kanagawa-wave"; light = "kanagawa-lotus"; };
+    "Nord" = { dark = "nord"; light = "nord"; };
+    "Rosé Pine" = { dark = "rose-pine"; light = "rose-pine-dawn"; };
+    "Tokyo-Night" = { dark = "tokyonight-night"; light = "tokyonight-day"; };
   };
-  caseArms =
-    mk:
-    lib.concatStrings (
-      (map (n: mk n builtinThemes.${n}) (lib.attrNames builtinThemes))
-      ++ [ "          *) ;;" ]
-    );
-  zedCase = caseArms (n: t: "          \"${n}\") dark=\"${t.dark}\"; light=\"${t.light}\" ;;\n");
-  nvimCase = caseArms (n: t: "          \"${n}\") scheme=\"${t.nvim.dark}\"; [ \"$mode\" = light ] && scheme=\"${t.nvim.light}\" ;;\n");
+  nvimCase = lib.concatStrings (
+    lib.mapAttrsToList (
+      n: t: "          \"${n}\") scheme=\"${t.dark}\"; [ \"$mode\" = light ] && scheme=\"${t.light}\" ;;\n"
+    ) builtinThemes
+    ++ [ "          *) ;;" ]
+  );
 
   themeSync = pkgs.writeShellApplication {
     name = "noctalia-theme-sync";
     runtimeInputs = [
       pkgs.jq
-      pkgs.gawk
-      pkgs.tmux
-      config.programs.neovim.finalPackage
       config.programs.noctalia.package
     ];
     text = ''
@@ -52,97 +45,6 @@ let
         name="''${line#* }"
         mode="$(noctalia msg theme-mode-get 2>/dev/null || true)"
         [ "$mode" = "light" ] || mode="dark"
-      }
-
-      # theme block of ~/.config/zed/settings.json; seed in home/zed.nix, and
-      # zed live-reloads the file.
-      sync_zed() {
-        get_scheme || return 0
-        local dark="Catppuccin Mocha" light="Catppuccin Latte" target
-        if [ "$source" = "builtin" ]; then
-          case "$name" in
-      ${zedCase}
-          esac
-        fi
-
-        target="$cfg/zed/settings.json"
-        mkdir -p "$(dirname "$target")"
-        [ -f "$target" ] || printf '{}\n' >"$target"
-
-        # Unchanged -> no write; every write makes zed reload settings.
-        if jq -e --arg d "$dark" --arg l "$light" --arg m "$mode" \
-          '.theme.mode == $m and .theme.dark == $d and .theme.light == $l' "$target" >/dev/null 2>&1; then
-          return 0
-        fi
-
-        # write-then-rename so zed never reads a half-written file
-        jq --arg d "$dark" --arg l "$light" --arg m "$mode" \
-          '.theme = {mode: $m, dark: $d, light: $l}' "$target" >"$target.tmp"
-        mv -f "$target.tmp" "$target"
-      }
-
-      # Palette slots filled by get_palette below.
-      p0="" p1="" p2="" p3="" p4="" p5="" p6="" p7="" p8="" p9="" p10="" p12="" bg="" fg="" primary=""
-
-      # Palette from the ghostty theme Noctalia writes (community/custom
-      # palettes work too) plus $primary from the hyprland theme: ANSI slot 4
-      # is blue in most palettes, but the accent Noctalia uses is $primary.
-      get_palette() {
-        local theme_file="$cfg/ghostty/themes/noctalia"
-        [ -f "$theme_file" ] || return 1
-
-        eval "$(awk -F= '
-          /^palette = / { gsub(/[[:space:]]/, "", $2); gsub(/[[:space:]]/, "", $3); print "p" $2 "=" $3 }
-          /^background = / { gsub(/[[:space:]]/, "", $2); print "bg=" $2 }
-          /^foreground = / { gsub(/[[:space:]]/, "", $2); print "fg=" $2 }
-        ' "$theme_file")"
-        [ -n "$p4" ] || return 1
-
-        primary="$(awk -F'[()]' '/^local primary *= *"rgb/{print "#" $2}' "$cfg/hypr/noctalia.lua" 2>/dev/null || true)"
-        [ -n "$primary" ] || primary="$p4"
-      }
-
-      # palette.conf for home/tmux.nix, sourced live by tmux/tmux.conf.
-      sync_tmux() {
-        get_palette || return 0
-
-        # Accent = lualine's normal-mode colours for the scheme sync_nvim just
-        # wrote; $primary only for non-builtin palettes or if nvim fails.
-        local accent="$primary" on_accent="$p0" pair
-        if get_scheme && [ "$source" = "builtin" ] &&
-          pair="$(timeout 10 nvim --headless \
-            +'lua local a = require("lualine.utils.loader").load_theme("auto").normal.a; io.stdout:write(a.bg .. " " .. a.fg)' \
-            +'qa!' 2>/dev/null)" &&
-          [[ "$pair" =~ ^#[0-9A-Fa-f]{6}\ #[0-9A-Fa-f]{6}$ ]]; then
-          read -r accent on_accent <<<"$pair"
-        fi
-
-        local out="$cfg/tmux/palette.conf"
-        mkdir -p "$(dirname "$out")"
-        {
-          printf 'set -g status-style "bg=default,fg=%s"\n' "$p7"
-          printf 'set -g status-left "#[bg=%s,fg=%s,bold] #S #[bg=default,fg=%s,nobold]"\n' "$accent" "$on_accent" "$accent"
-          printf 'set -g status-right "#[fg=%s]#h #[fg=%s]%%H:%%M "\n' "$p8" "$accent"
-          printf 'setw -g window-status-style "fg=%s,bg=default"\n' "$p8"
-          printf 'setw -g window-status-current-style "fg=%s,bg=%s,bold"\n' "$on_accent" "$accent"
-          printf 'set -g message-style "bg=%s,fg=%s"\n' "$p8" "$p7"
-          printf 'set -g mode-style "bg=%s,fg=%s"\n' "$accent" "$on_accent"
-          printf 'setw -g clock-mode-colour "%s"\n' "$p5"
-          printf 'set -g pane-border-style "fg=%s"\n' "$p8"
-          printf 'set -g pane-active-border-style "fg=%s"\n' "$accent"
-          printf 'set -g popup-style "bg=default,fg=%s"\n' "$p7"
-          printf 'set -g popup-border-style "fg=%s"\n' "$p8"
-        } >"$out.tmp"
-
-        # Unchanged -> no write, no needless live reload.
-        if cmp -s "$out.tmp" "$out" 2>/dev/null; then
-          rm -f "$out.tmp"
-          return 0
-        fi
-        mv -f "$out.tmp" "$out"
-
-        # Apply in place if a server is running; a no-op at login.
-        tmux source-file "$out" >/dev/null 2>&1 || true
       }
 
       # theme.lua for nvim/lua/plugins/theme.lua: same builtin name -> a
@@ -172,98 +74,24 @@ let
         mv -f "$out.tmp" "$out"
       }
 
-      # opencode's builtin themes only approximate the palette (Ayu's primary
-      # is blue), so generate a custom theme from it and select it in cli.json,
-      # which opencode also writes at runtime. One missing key rejects the theme.
+      # "system" draws from the terminal's palette. cli.json is opencode's own
+      # runtime file, so only this key is set.
       sync_opencode() {
-        get_palette || return 0
-
-        local out="$cfg/opencode/themes/noctalia.json"
-        mkdir -p "$(dirname "$out")"
-        jq -n \
-          --arg primary "$primary" --arg p0 "$p0" \
-          --arg p1 "$p1" --arg p2 "$p2" --arg p3 "$p3" --arg p4 "$p4" \
-          --arg p5 "$p5" --arg p6 "$p6" --arg p7 "$p7" --arg p8 "$p8" \
-          --arg p9 "$p9" --arg p10 "$p10" --arg p12 "$p12" \
-          --arg bg "$bg" --arg fg "$fg" \
-          '{
-            "$schema": "https://opencode.ai/theme.json",
-            theme: {
-              primary: $primary,
-              secondary: $p5,
-              accent: $p3,
-              error: $p1,
-              warning: $p3,
-              success: $p2,
-              info: $p6,
-              text: $fg,
-              textMuted: $p8,
-              background: $bg,
-              backgroundPanel: $p0,
-              backgroundElement: $p0,
-              border: $p8,
-              borderActive: $primary,
-              borderSubtle: $p0,
-              selectedListItemText: $bg,
-              diffAdded: $p2,
-              diffRemoved: $p1,
-              diffHighlightAdded: $p10,
-              diffHighlightRemoved: $p9,
-              diffContext: $p8,
-              diffHunkHeader: $p6,
-              diffAddedBg: ($p2 + "26"),
-              diffRemovedBg: ($p1 + "26"),
-              diffContextBg: $bg,
-              diffLineNumber: $p8,
-              diffAddedLineNumberBg: ($p2 + "26"),
-              diffRemovedLineNumberBg: ($p1 + "26"),
-              syntaxComment: $p8,
-              syntaxKeyword: $p3,
-              syntaxFunction: $p4,
-              syntaxVariable: $p7,
-              syntaxString: $p2,
-              syntaxNumber: $p3,
-              syntaxType: $p12,
-              syntaxOperator: $p6,
-              syntaxPunctuation: $fg,
-              markdownText: $fg,
-              markdownHeading: $p4,
-              markdownLink: $p6,
-              markdownLinkText: $p6,
-              markdownCode: $p2,
-              markdownBlockQuote: $p8,
-              markdownEmph: $p3,
-              markdownStrong: $p3,
-              markdownHorizontalRule: $p8,
-              markdownListItem: $p4,
-              markdownListEnumeration: $p4,
-              markdownImage: $p6,
-              markdownImageText: $p6,
-              markdownCodeBlock: $p2
-            }
-          }' >"$out.tmp"
-        if cmp -s "$out.tmp" "$out" 2>/dev/null; then
-          rm -f "$out.tmp"
-        else
-          mv -f "$out.tmp" "$out"
-        fi
-
-        out="$cfg/opencode/cli.json"
-        [ -f "$out" ] || printf '{}\n' >"$out"
-        if jq -e '.theme.name == "noctalia"' "$out" >/dev/null 2>&1; then
+        local target="$cfg/opencode/cli.json"
+        mkdir -p "$(dirname "$target")"
+        [ -f "$target" ] || printf '{}\n' >"$target"
+        if jq -e '.theme.name == "system"' "$target" >/dev/null 2>&1; then
           return 0
         fi
         # jq rejects a commented cli.json: leave it alone rather than empty it.
-        if jq '.theme.name = "noctalia"' "$out" >"$out.tmp"; then
-          mv -f "$out.tmp" "$out"
+        if jq '.theme.name = "system"' "$target" >"$target.tmp"; then
+          mv -f "$target.tmp" "$target"
         else
-          rm -f "$out.tmp"
+          rm -f "$target.tmp"
         fi
       }
 
-      sync_zed || true
       sync_nvim || true
-      sync_tmux || true
       sync_opencode || true
     '';
   };
@@ -458,10 +286,4 @@ in
       };
     };
   };
-
-  # A rebuild re-seeds the Nix theme block into settings.json (Nix wins the
-  # merge) and `started` doesn't fire on a live session — re-sync after it.
-  home.activation.themeSync = lib.hm.dag.entryAfter [ "zedSettingsActivation" ] ''
-    run ${syncTheme} || true
-  '';
 }

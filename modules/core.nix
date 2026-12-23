@@ -46,20 +46,18 @@
     extraGroups = [
       "wheel"
       "networkmanager"
-      "video"
-      "audio"
-      "input"
     ];
   };
 
   environment.systemPackages = with pkgs; [
-    # git is NOT listed here: programs.git.enable below already installs it.
-    vim
+    vim # the only editor root has; nvim is per-user
     wget
-    curl
     pciutils
     usbutils
   ];
+
+  programs.nano.enable = false; # on by default
+  documentation.nixos.enable = false; # offline manual; man pages stay
 
   programs.git.enable = true; # `nixos-rebuild --flake` needs git to see the repo
 

@@ -60,12 +60,7 @@
   };
 
   home.packages = with pkgs; [
-    # screenshots / media
-    hyprpicker
-    grim
-    slurp
-    wf-recorder
-    cliphist
+    # media
     imv
     mpv
     unzip
@@ -73,11 +68,7 @@
 
     # CLI (no home-manager module)
     fd
-    bubblewrap # bwrap — zed's agent uses it to sandbox terminal commands
-    dust
     yazi
-    podman-compose
-    lazydocker
 
     # dev
     uv
