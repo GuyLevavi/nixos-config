@@ -1,5 +1,5 @@
 {
-  description = "cpubox / gpubox - Hyprland + Noctalia on NixOS";
+  description = "cpubox / gpubox / oldbox - Hyprland + Noctalia on NixOS";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -54,6 +54,7 @@
       nixosConfigurations = {
         cpubox = mkHost "cpubox";
         gpubox = mkHost "gpubox";
+        oldbox = mkHost "oldbox";
       };
     };
 }

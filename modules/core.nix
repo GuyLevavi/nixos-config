@@ -14,7 +14,7 @@
     tmp.cleanOnBoot = true; # else /tmp persists
   };
 
-  # Compressed in-RAM swap on both boxes: gpubox has none and cpubox's is a
+  # Compressed in-RAM swap on every box: gpubox has none and cpubox's is a
   # slow partition, so a memory spike under Steam would OOM-kill rather than stall.
   zramSwap.enable = true;
 

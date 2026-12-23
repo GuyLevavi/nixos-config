@@ -29,11 +29,11 @@ sudo nix-env --list-generations --profile /nix/var/nix/profiles/system
 ## Layout
 
 ```
-flake.nix                       # inputs, mkHost, both hosts
+flake.nix                       # inputs, mkHost, all hosts
 hosts/                          # per-machine settings; hardware-configuration.nix is generated, don't edit
 modules/core.nix                # boot, nix settings, locale, user (bash login shell)
 modules/desktop.nix             # hyprland+uwsm, greetd, pipewire, fonts, podman, noctalia (system)
-modules/laptop.nix              # power, lid, bluetooth, touchpad, firmware — shared; both hosts are laptops
+modules/laptop.nix              # power, lid, bluetooth, touchpad, firmware — cpubox + gpubox only
 home/default.nix                # ownership rule (Noctalia vs Nix), out-of-store symlinks for live files
 home/noctalia.nix               # the shell (user service) + zed/tmux/nvim/opencode palette sync
 home/shell.nix                  # bash->fish exec, starship/zoxide/atuin/fzf, git/delta/lazygit/gh
@@ -157,7 +157,8 @@ registry ids downloaded at runtime; removed ones are never uninstalled. With
 ## Notes
 
 - `system.stateVersion` and `home.stateVersion` are `"25.05"` — **do not change**
-- Both hosts import `modules/laptop.nix` — both are laptops
+- `cpubox` and `gpubox` import `modules/laptop.nix`; `oldbox` is an always-on
+  desktop and must not (it masks sleep, and runs nouveau — see `README.md`)
 - `gpubox` uses PRIME **sync** (dGPU always on, no `nvidia-offload` wrapper)
 - Podman is enabled system-wide; activate per-session with
   `systemctl --user enable --now podman.socket`
@@ -165,5 +166,5 @@ registry ids downloaded at runtime; removed ones are never uninstalled. With
   `gdrive`) and a `--resync`; the unit is skipped, not failed, until then
 - `services.openssh` is off on purpose — re-enable only in the same commit that
   adds an `authorizedKeys` entry
-- `zramSwap` is on both hosts (gpubox has no swap device)
+- `zramSwap` is on every host (gpubox has no swap device)
 - The only opened port is **UDP 5353** (avahi/mDNS for driverless printing)

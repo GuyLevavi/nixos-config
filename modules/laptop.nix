@@ -1,6 +1,6 @@
 { pkgs, ... }:
 {
-  # Both hosts are laptops, so this is shared.
+  # Shared by the two laptops; oldbox is a desktop and skips it.
 
   services = {
     # power-profiles-daemon comes from Noctalia's recommendedServices; TLP
