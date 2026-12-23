@@ -37,7 +37,7 @@ modules/laptop.nix              # power, lid, bluetooth, touchpad, firmware — 
 hosts/phone/                    # nix-on-droid (aarch64, proot): no NixOS modules apply
 home/phone.nix                  # the phone's home/default.nix: shell.nix + agents.nix + CLI tools, repo at ~/nixos-config
 home/default.nix                # ownership rule (Noctalia vs Nix), out-of-store symlinks for live files
-home/noctalia.nix               # the shell (user service) + zed/tmux/nvim/opencode palette sync
+home/noctalia.nix               # the shell (user service) + zed/nvim palette sync
 home/shell.nix                  # bash->fish exec, starship/zoxide/atuin/fzf, git/delta/lazygit/gh
 home/tmux.nix                   # workmux pkg/config, opencode + pi plugins, claude hooks; tmux.conf in tmux/
 home/lsp.nix                    # shared language-server list (zed + nvim)
@@ -49,7 +49,7 @@ home/apps.nix                   # obsidian + rclone Google Drive bisync, spotify
 home/scripts.nix                # rb / update / screen-record / monitor-watch
 hypr/                           # hyprland.lua + binds.lua (Lua config, 0.57+) — edited live, NOT in the nix store
 nvim/                           # LazyVim lua/config + lua/plugins (live); no init.lua
-tmux/                           # tmux.conf — edited live (palette.conf stays runtime)
+tmux/                           # tmux.conf — edited live
 opencode/                       # opencode.jsonc — edited live
 pkgs/pi-roam/                   # Pi Roam from npm; in neither nixpkgs nor llm-agents
 skills/                         # hand-rolled agent skills, symlinked into opencode + claude + pi
@@ -91,8 +91,7 @@ are `pcall`ed, and the literal `require("noctalia")` must stay in
 `hyprland.lua` or Noctalia appends one through the symlink.
 
 The same out-of-store pattern covers `nvim/`, `tmux/tmux.conf`,
-`opencode/opencode.jsonc` and `skills/` (`home/default.nix`);
-`~/.config/tmux/palette.conf` stays runtime-written. `programs.neovim` must
+`opencode/opencode.jsonc` and `skills/` (`home/default.nix`). `programs.neovim` must
 keep `sideloadInitLua = true` or home-manager writes its own `init.lua` over
 the `nvim/` symlink.
 
@@ -105,16 +104,14 @@ seeds `config.toml`; the GUI's `~/.local/state/noctalia/settings.toml` overrides
 per-key. btop is split: theme file runtime-owned, `btop.conf` Nix-owned with
 `color_theme = "noctalia"` so the hook no-ops.
 
-Zed/tmux/nvim/opencode have no Noctalia template. One hook script
-(`noctalia-theme-sync`, `home/noctalia.nix`) rewrites the zed theme block,
-`~/.config/tmux/palette.conf` (accent read from nvim's lualine normal mode via
-headless nvim, so `sync_nvim` runs first; `primary` from `hypr/noctalia.lua` for
-non-builtin palettes), `~/.local/state/nvim/theme.lua` (a
-hand-tuned colorscheme plugin per builtin theme, from nixpkgs in
-`home/neovim.nix`) and the opencode theme: a palette-derived custom theme
-`~/.config/opencode/themes/noctalia.json` selected via `theme.name` in
-`~/.config/opencode/cli.json` (runtime-owned; opencode 2 ignores `tui.json`). The zed/nvim theme-name map lives in one Nix table next to the script. A
-`home.activation` entry re-runs it after
+Zed and nvim have no Noctalia template. One hook script
+(`noctalia-theme-sync`, `home/noctalia.nix`) rewrites the zed theme block and
+`~/.local/state/nvim/theme.lua` (a hand-tuned colorscheme plugin per builtin
+theme, from nixpkgs in `home/neovim.nix`). tmux uses ANSI slots and opencode its
+`system` theme, so both follow ghostty's palette; the script only selects
+`system` in `~/.config/opencode/cli.json` (runtime-owned; opencode 2 ignores
+`tui.json`). The zed/nvim theme-name map lives in one Nix table next to the
+script. A `home.activation` entry re-runs it after
 `zedSettingsActivation`, because `rb` re-seeds the zed block from Nix and
 `started` doesn't fire on a live session. workmux's config, OpenCode status
 plugin and Claude status hooks are Nix-owned in `home/tmux.nix` from the pinned

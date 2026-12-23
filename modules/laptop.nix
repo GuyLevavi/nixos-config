@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ ... }:
 {
   # Shared by the two laptops; oldbox is a desktop and skips it.
 
@@ -23,12 +23,4 @@
   hardware.bluetooth = {
     powerOnBoot = false; # the shell's toggle owns this
   };
-
-  hardware.acpilight.enable = true; # backlight without root
-
-  environment.systemPackages = with pkgs; [
-    powertop
-    acpi
-    lm_sensors # temps only; EC fans have no hwmon
-  ];
 }

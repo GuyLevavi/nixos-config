@@ -70,14 +70,15 @@ in
     # Secret Service for Zed's sign-in; without it, a sign-in lasts only until
     # the app exits (org.freedesktop.secrets).
     gnome.gnome-keyring.enable = true;
+
+    speechd.enable = false; # on by default for desktops; 700 MB of voices
   };
 
-  systemd.tmpfiles.rules = [ "d /var/cache/tuigreet 0755 greeter greeter - -" ]; # tuigreet cache
-  security.rtkit.enable = true; # pipewire realtime priority
   # Unlock the login keyring at greetd, so secrets never prompt.
   security.pam.services.greetd.enableGnomeKeyring = true;
 
   fonts = {
+    enableDefaultPackages = false; # the list below replaces it
     packages = with pkgs; [
       nerd-fonts.jetbrains-mono
       noto-fonts
@@ -92,10 +93,7 @@ in
     };
   };
 
-  xdg.portal = {
-    extraPortals = [ pkgs.xdg-desktop-portal-gtk ]; # file chooser
-    config.common.default = "*";
-  };
+  xdg.portal.config.common.default = "*";
 
   virtualisation.podman = {
     enable = true;
@@ -109,11 +107,8 @@ in
 
   environment.systemPackages = with pkgs; [
     nautilus
-    file-roller
     ghostty
     wl-clipboard
-    brightnessctl
-    playerctl
   ];
 
   environment.sessionVariables.NIXOS_OZONE_WL = "1"; # native Wayland for Chromium/Electron

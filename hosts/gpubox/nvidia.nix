@@ -23,15 +23,12 @@
   hardware.graphics.extraPackages = with pkgs; [
     intel-media-driver
     vpl-gpu-rt
-    nvidia-vaapi-driver
   ];
 
   environment.sessionVariables = {
     LIBVA_DRIVER_NAME = "nvidia"; # sync mode: video accel targets the dGPU too
     NVD_BACKEND = "direct";
   };
-
-  environment.systemPackages = with pkgs; [ nvtopPackages.nvidia ];
 
   # btop dlopens libnvidia-ml.so.1; cudaSupport adds the /run/opengl-driver
   # runpath that lets it resolve. No CUDA toolkit is pulled in.

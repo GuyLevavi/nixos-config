@@ -100,8 +100,6 @@ local dialogs = "^(Open File|Save File|Choose Files)$"
 hl.window_rule({ name = "suppress-maximize", match = { class = ".*" }, suppress_event = "maximize" })
 hl.window_rule({ name = "file-dialogs", match = { title = dialogs }, float = true, size = "60% 60%" })
 hl.window_rule({ name = "ghostty-opacity", match = { class = "^(ghostty)$" }, opacity = "0.95 0.85" })
--- blank XWayland windows on dGPU
-hl.window_rule({ name = "xwvb-no-anim", match = { class = "^(xwaylandvideobridge)$" }, no_anim = true })
 
 hl.layer_rule({
     name = "noctalia_blur",
@@ -114,7 +112,6 @@ hl.layer_rule({
 
 -- Noctalia is a systemd user unit (home/noctalia.nix) and owns idle too.
 hl.on("hyprland.start", function()
-    hl.exec_cmd("wl-paste --watch cliphist store")
     hl.exec_cmd("monitor-watch") -- disable the internal panel whenever an external monitor is present
 end)
 
