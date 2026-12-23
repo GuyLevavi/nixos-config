@@ -34,7 +34,6 @@ modules/desktop.nix  # every NixOS host: Hyprland, login, audio, fonts, podman
 modules/laptop.nix   # cpubox + gpubox only
 home/default.nix     # NixOS hosts' home; links the live files and workmux's skills
 home/phone.nix       # the phone's home: shell.nix + agents.nix + CLI tools
-home/lsp.nix         # the one language-server list, shared by zed and nvim
 home/*.nix           # one file per program or group
 hypr/ nvim/ tmux/    # live config, symlinked out of the store
 pkgs/pi-roam/        # packaged from npm, bumped by hand
@@ -55,7 +54,7 @@ New user packages go in `home/programs.nix`, NVIDIA-only ones in
   stay in `hypr/hyprland.lua`, or Noctalia appends one through the symlink.
 - **Theming belongs to Noctalia at runtime.** No Stylix, and `gtk.enable` and
   `qt.enable` stay `false`: home-manager must not write the files Noctalia does.
-  Zed and nvim are synced by a script in `home/noctalia.nix`; tmux and opencode
+  nvim is synced by a script in `home/noctalia.nix`; tmux and opencode
   follow the terminal's colours.
 - **Noctalia runs as the user service** in `home/noctalia.nix`; don't also enable
   the system one in `modules/desktop.nix`.
@@ -65,8 +64,8 @@ New user packages go in `home/programs.nix`, NVIDIA-only ones in
 - **bash is the login shell**; `home/shell.nix` execs fish for interactive use.
 - **`programs.neovim.sideloadInitLua` stays `true`**, or home-manager writes an
   `init.lua` over the `nvim/` symlink. Plugins come from nixpkgs only.
-- **Zed settings are deep-merged** over the live file: a key removed from Nix
-  lingers there.
+- **Neovim grammars are listed in `home/neovim.nix`:** one that LazyVim asks for
+  and the list lacks gets compiled at startup.
 - **SSH is Tailscale's server**, not `services.openssh`, which stays off. The
   phone only connects out, through Android's `nc` (`home/phone.nix`).
 - **Pi Roam** is never started automatically: its agents run unsandboxed as you.

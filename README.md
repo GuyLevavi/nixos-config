@@ -54,13 +54,11 @@ has no GBM, so Hyprland can't start. A Maxwell 745, 750 or 750 Ti could use
 - **Noctalia**: the theme. A palette switch (`SUPER+T`) rewrites GTK/Qt,
   ghostty, btop, starship and Firefox colours at runtime, so Stylix is banned
   and `gtk.enable`/`qt.enable` stay `false`. A hook in `home/noctalia.nix`
-  syncs Zed and Neovim, which have no Noctalia template; tmux and OpenCode
+  syncs Neovim, which has no Noctalia template; tmux and OpenCode
   follow the terminal's colours.
 - **You**: `hypr/`, `nvim/`, `tmux/` — symlinked out of the store, so edits need
   no rebuild (`hyprctl reload`, tmux `prefix R`). Neovim plugins are the
   exception: all come from nixpkgs, so a new one is a Nix change.
-
-Zed's `settings.json` is co-owned: every `rb` deep-merges Nix over it.
 
 ## SSH
 

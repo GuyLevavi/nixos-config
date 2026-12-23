@@ -1,15 +1,23 @@
 { lib, pkgs, ... }:
 let
-  # Same server list zed gets (home/lsp.nix). Appended to PATH by
-  # the wrapper, so a project dev shell's own servers (zls, rust-analyzer) win.
-  lspPackages = import ./lsp.nix { inherit pkgs; };
+  # Appended to PATH by the wrapper, so a project dev shell's own copies win.
+  lspPackages = with pkgs; [
+    basedpyright # Python types (pyright fork)
+    ruff # Python lint + format server
+    nixd # Nix
+    bash-language-server
+    yaml-language-server
+    taplo # TOML
+    clang-tools # clangd
+    neocmakelsp # CMake
+    markdown-oxide # Obsidian markdown
+    nushell # `nu --lsp`
+  ];
 
   extras = [
     "dap.core"
     "lang.nix"
     "lang.python"
-    "lang.rust"
-    "lang.zig"
     "lang.yaml"
     "lang.toml"
     "lang.clangd"
@@ -59,9 +67,7 @@ let
     nvim-dap-ui
     nvim-dap-virtual-text
     nvim-nio
-    crates-nvim
     mini-surround
-    rustaceanvim
     venv-selector-nvim
   ];
 
@@ -92,11 +98,47 @@ let
     ]
   );
 
-  # Every grammar, so LazyVim never tries to compile one; site/ survives
-  # lazy.nvim's runtimepath reset.
+  # Must cover LazyVim's and the extras' ensure_installed, or it tries to compile
+  # the missing ones; site/ survives lazy.nvim's runtimepath reset.
   grammars = pkgs.symlinkJoin {
     name = "nvim-treesitter-grammars";
-    paths = pkgs.vimPlugins.nvim-treesitter.withAllGrammars.dependencies;
+    paths =
+      (pkgs.vimPlugins.nvim-treesitter.withPlugins (
+        p: with p; [
+          bash
+          c
+          cmake
+          cpp
+          diff
+          dockerfile
+          fish
+          gitcommit
+          html
+          javascript
+          jsdoc
+          json
+          lua
+          luadoc
+          luap
+          markdown
+          markdown_inline
+          ninja
+          nix
+          nu
+          printf
+          python
+          query
+          regex
+          rst
+          toml
+          tsx
+          typescript
+          vim
+          vimdoc
+          xml
+          yaml
+        ]
+      )).dependencies;
   };
   # The extension ships the adapter without a bin/ entry.
   codelldb = pkgs.writeShellScriptBin "codelldb" ''
@@ -106,7 +148,7 @@ in
 {
   programs.neovim = {
     enable = true;
-    defaultEditor = false; # zed stays the default editor
+    defaultEditor = true;
     viAlias = true;
     vimAlias = true;
     withRuby = false;
@@ -144,9 +186,7 @@ in
       pkgs.nixfmt
       pkgs.statix
       pkgs.cmake-lint # lang.cmake
-      # snacks.image: non-PNG conversion and LaTeX math
-      pkgs.imagemagick
-      pkgs.tectonic
+      pkgs.imagemagick # snacks.image: non-PNG conversion
       # dap adapters the lang.python / lang.clangd extras launch by name
       pkgs.python3Packages.debugpy
       codelldb

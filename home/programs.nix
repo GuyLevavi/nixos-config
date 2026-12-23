@@ -68,7 +68,6 @@
 
     # CLI (no home-manager module)
     fd
-    bubblewrap # bwrap — zed's agent uses it to sandbox terminal commands
     yazi
 
     # dev

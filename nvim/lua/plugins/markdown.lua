@@ -9,7 +9,7 @@ return {
       code = { sign = false, width = "block", right_pad = 1 },
       heading = { sign = false, icons = {} },
       pipe_table = { preset = "round" },
-      latex = { enabled = false }, -- snacks.image renders math; both would stack
+      latex = { enabled = false },
     },
     config = function(_, opts)
       require("render-markdown").setup(opts)
@@ -22,6 +22,6 @@ return {
   },
   {
     "folke/snacks.nvim",
-    opts = { image = { enabled = true } },
+    opts = { image = { enabled = true, math = { enabled = false } } }, -- no TeX engine is installed
   },
 }

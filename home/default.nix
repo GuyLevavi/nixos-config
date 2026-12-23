@@ -29,7 +29,6 @@ in
     ./programs.nix
     ./shell.nix
     ./tmux.nix
-    ./zed.nix
     ./neovim.nix
     ./apps.nix
     ./scripts.nix
