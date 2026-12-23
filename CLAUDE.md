@@ -176,7 +176,7 @@ so nothing starts it.
   `systemctl --user enable --now podman.socket`
 - `home/apps.nix`'s rclone sync needs a one-time manual `rclone config` (remote
   `gdrive`) and a `--resync`; the unit is skipped, not failed, until then
-- `services.openssh` is off on purpose — re-enable only in the same commit that
-  adds an `authorizedKeys` entry
+- SSH is Tailscale's server, not `services.openssh`, which stays off; the phone
+  only connects out, through Android's `nc` (`home/phone.nix`)
 - `zramSwap` is on every host (gpubox has no swap device)
 - The only opened port is **UDP 5353** (avahi/mDNS for driverless printing)
