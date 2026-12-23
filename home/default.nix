@@ -26,6 +26,7 @@ let
 in
 {
   imports = [
+    ./agents.nix
     ./noctalia.nix
     ./programs.nix
     ./shell.nix
@@ -54,7 +55,6 @@ in
       "nvim".source = live "nvim";
       "tmux/tmux.conf".source = live "tmux/tmux.conf";
       "opencode/opencode.jsonc".source = live "opencode/opencode.jsonc";
-      "opencode/tui.json".source = live "opencode/tui.json";
     } // handSkillLinks "opencode/skills";
 
     userDirs = {
@@ -64,5 +64,5 @@ in
     };
   };
 
-  home.file = handSkillLinks ".claude/skills";
+  home.file = handSkillLinks ".claude/skills" // handSkillLinks ".pi/agent/skills";
 }
