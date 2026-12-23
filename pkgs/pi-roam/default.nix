@@ -3,6 +3,7 @@
   stdenv,
   autoPatchelfHook,
   buildNpmPackage,
+  fetchNpmDeps,
   fetchurl,
   gitMinimal,
   jq,
@@ -54,7 +55,15 @@ buildNpmPackage {
     mv package.json.tmp package.json
     cp ${./package-lock.json} package-lock.json
   '';
-  npmDepsHash = "sha256-m4ZNOjkJSul04c1PNklzDdowXu1Wu1Tw2gvykn5KsH4=";
+  # Not npmDepsHash: that reruns postPatch in a sandbox without jq.
+  npmDeps = fetchNpmDeps {
+    name = "pi-roam-${version}-npm-deps";
+    src = lib.fileset.toSource {
+      root = ./.;
+      fileset = ./package-lock.json;
+    };
+    hash = "sha256-m4ZNOjkJSul04c1PNklzDdowXu1Wu1Tw2gvykn5KsH4=";
+  };
 
   dontNpmBuild = true; # published prebuilt
   npmFlags = [

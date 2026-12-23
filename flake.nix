@@ -67,6 +67,15 @@
         oldbox = mkHost "oldbox";
       };
 
+      # `nix run github:GuyLevavi/nixos-config`. A bare script, not a package: the
+      # phone can't run anything from this nixpkgs until the script replaces proot.
+      apps = nixpkgs.lib.genAttrs [ system "aarch64-linux" ] (_: {
+        default = {
+          type = "app";
+          program = "${inputs.self}/bootstrap.sh";
+        };
+      });
+
       nixOnDroidConfigurations.phone = inputs.nix-on-droid.lib.nixOnDroidConfiguration {
         pkgs = import nixpkgs {
           system = "aarch64-linux";

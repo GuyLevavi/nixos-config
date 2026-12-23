@@ -40,6 +40,17 @@ in
       withPython3 = false;
     };
 
+    # Tailnet names resolve only in Android's resolver, which nix programs bypass
+    # (nix-on-droid pins resolv.conf to 1.1.1.1), so Android's nc connects.
+    ssh = {
+      enable = true;
+      enableDefaultConfig = false;
+      settings."cpubox gpubox oldbox" = {
+        User = "gl";
+        ProxyCommand = "/system/bin/nc %h %p";
+      };
+    };
+
     # These, and the manual below, build on the phone itself and are slow under proot.
     fish.generateCompletions = false;
     man.generateCaches = false;
