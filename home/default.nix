@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   username,
   ...
 }:
@@ -8,21 +9,18 @@ let
   # must be absolute strings — a path literal would copy into the store instead.
   live = path: config.lib.file.mkOutOfStoreSymlink "/etc/nixos/${path}";
 
-  # Hand-rolled skills, exposed to each agent at its own skills dir.
-  handSkills = [
-    "coordinator"
-    "merge"
-    "open-pr"
-    "rebase"
-    "workmux"
-    "worktree"
-  ];
-  handSkillLinks =
+  # From the same pinned revision as the workmux CLI, so the two never skew.
+  workmuxSkills =
     prefix:
     builtins.listToAttrs (map (name: {
       name = "${prefix}/${name}";
-      value.source = live "skills/${name}";
-    }) handSkills);
+      value.source = "${inputs.workmux}/skills/${name}";
+    }) [
+      "coordinator"
+      "merge"
+      "workmux"
+      "worktree"
+    ]);
 in
 {
   imports = [
@@ -54,8 +52,7 @@ in
       "hypr/binds.lua".source = live "hypr/binds.lua";
       "nvim".source = live "nvim";
       "tmux/tmux.conf".source = live "tmux/tmux.conf";
-      "opencode/opencode.jsonc".source = live "opencode/opencode.jsonc";
-    } // handSkillLinks "opencode/skills";
+    } // workmuxSkills "opencode/skills";
 
     userDirs = {
       enable = true;
@@ -64,5 +61,5 @@ in
     };
   };
 
-  home.file = handSkillLinks ".claude/skills" // handSkillLinks ".pi/agent/skills";
+  home.file = workmuxSkills ".claude/skills" // workmuxSkills ".pi/agent/skills";
 }
