@@ -12,52 +12,40 @@ Plus an Android phone on nix-on-droid, which gets the terminal half.
 
 ## Bootstrap
 
+One command on any host, on a fresh NixOS install or in the Nix-on-Droid app:
+
 ```sh
-cd /etc/nixos && git add -A    # untracked files are invisible to a flake build
-sudo nixos-rebuild switch --flake .#cpubox    # or .#gpubox, .#oldbox
+nix --extra-experimental-features 'nix-command flakes' run github:GuyLevavi/nixos-config
 ```
 
-Afterwards `rb` rebuilds and `update` bumps inputs first.
+It is `bootstrap.sh`, which also runs from a clone, and is safe to run again.
+
+**On a box** it asks which host this is and for a password for `gl`, clones to
+`/etc/nixos` (keeping the old directory as a backup), regenerates
+`hardware-configuration.nix` if the committed one is for another disk, and
+builds. Then reboot, and commit the hardware file if it changed. NixOS must
+already be installed, in UEFI mode. The first boot removes the installer's own
+user unless it is called `gl`; its home directory stays.
+
+**On the phone** it stops halfway: close every session so the app exits, reopen
+it, and run the command again. The released app's proot breaks on glibc 2.42+,
+and its replacement only takes effect on a restart. When it finishes, restart
+the app once more. Inputs are bumped from a laptop; `nix-on-droid rollback`
+undoes a switch.
+
+Afterwards `rb` rebuilds, and on the boxes `update` bumps inputs first.
 
 ### oldbox
 
 Always on: sleep is masked, user services linger, and Wake-on-LAN is armed on
-every wired port. Before its first switch:
-
-1. Install in UEFI mode (systemd-boot), then replace the placeholder:
-   `nixos-generate-config --show-hardware-config > hosts/oldbox/hardware-configuration.nix`
-2. In the firmware, enable Wake-on-LAN (often "Power on by PCI-E"), disable
-   ErP/deep sleep, and set "restore on AC power loss" to on. Nix can't set these.
-3. From another machine on the LAN: `nix run nixpkgs#wakeonlan -- <MAC>`.
+every wired port. In the firmware, enable Wake-on-LAN (often "Power on by
+PCI-E"), disable ErP/deep sleep, and set "restore on AC power loss" to on. Nix
+can't set these. To wake it from another machine on the LAN:
+`nix run nixpkgs#wakeonlan -- <MAC>`.
 
 It runs nouveau because most GTX 7xx cards are Kepler, whose last NVIDIA driver
 has no GBM, so Hyprland can't start. A Maxwell 745, 750 or 750 Ti could use
 `nvidiaPackages.legacy_580` with `open = false` instead.
-
-### Phone
-
-The proot in the released app breaks on glibc 2.42+, so replace it before the
-first switch. In the Nix-on-Droid app:
-
-```sh
-p=/nix/store/dvf2ck9bkw7yyrlkjk87xz1anaxsgrd6-proot-termux-static-aarch64-unknown-linux-android-unstable-2026-02-20
-nix-store -r $p
-cp $p/bin/proot-static /bin/.proot-static.new && chmod u+w /bin/.proot-static.new
-```
-
-Close every session so the app exits, then reopen it. It should print
-"Installing new proot-static...". Then:
-
-```sh
-nix --extra-experimental-features 'nix-command flakes' shell github:NixOS/nixpkgs/nixos-24.05#git
-git clone https://github.com/GuyLevavi/nixos-config ~/nixos-config
-nix-on-droid switch --flake ~/nixos-config#phone \
-  --option extra-substituters https://cache.numtide.com \
-  --option extra-trusted-public-keys niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
-```
-
-Restart the app once more. Afterwards it is `git pull` and `rb`; inputs are
-bumped from a laptop. `nix-on-droid rollback` undoes a switch.
 
 ## Who owns what
 
@@ -72,6 +60,28 @@ bumped from a laptop. `nix-on-droid rollback` undoes a switch.
   exception: all come from nixpkgs, so a new one is a Nix change.
 
 Zed's `settings.json` is co-owned: every `rb` deep-merges Nix over it.
+
+## SSH
+
+`ssh cpubox`, `ssh gpubox` or `ssh oldbox` works from any box and the phone, on
+any network. It runs over Tailscale, whose own SSH server lets in only devices
+signed in to your account: no keys to copy, no sshd, no port open to the LAN or
+internet. Once per device, signing in to the same account:
+
+- **Box**: `sudo tailscale up --ssh`, then open the link it prints. Leaving out
+  `--ssh` turns the SSH server off until the next boot.
+- **Phone**: install the Tailscale Android app, sign in, and leave its VPN and
+  "Use Tailscale DNS" on.
+
+Then, in the [admin console](https://login.tailscale.com/admin/machines),
+disable key expiry for `oldbox`, or it drops off after 180 days until someone
+signs in at its keyboard. By default Tailscale asks you to confirm in a browser
+every 12 hours; change `check` to `accept` in the policy's `ssh` section to stop
+that.
+
+A sleeping laptop can't be reached. The phone only connects out. Tailscale lets
+your own devices past the firewall, so anything listening on all interfaces is
+reachable from them too.
 
 ## Things that will bite you
 

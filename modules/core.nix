@@ -63,7 +63,10 @@
 
   programs.git.enable = true; # `nixos-rebuild --flake` needs git to see the repo
 
-  # openssh is off on purpose — it was open on port 22 with no authorizedKeys
-  # anywhere. Only re-enable in the same commit that adds a key.
-  services.openssh.enable = false;
+  # Tailscale's own SSH server (README "SSH"): no sshd, keys or open port.
+  # Set only when tailscaled starts; `tailscale up` without --ssh drops it until then.
+  services.tailscale = {
+    enable = true;
+    extraSetFlags = [ "--ssh" ];
+  };
 }

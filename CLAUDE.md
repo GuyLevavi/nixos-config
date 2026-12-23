@@ -26,6 +26,7 @@ sudo nixos-rebuild switch --rollback
 
 ```
 flake.nix            # inputs, mkHost, the NixOS hosts, the phone
+bootstrap.sh         # first-time setup via `nix run`; on the phone only bash + coreutils + nix exist
 hosts/<machine>/     # per-machine settings; hardware-configuration.nix is generated, don't edit
 hosts/phone/         # nix-on-droid (aarch64, proot): no NixOS modules apply
 modules/core.nix     # every NixOS host
@@ -65,6 +66,6 @@ New user packages go in `home/programs.nix`, NVIDIA-only ones in
   `init.lua` over the `nvim/` symlink. Plugins come from nixpkgs only.
 - **Zed settings are deep-merged** over the live file: a key removed from Nix
   lingers there.
-- **`services.openssh` is off on purpose.** Re-enable it only in the commit that
-  adds an `authorizedKeys` entry.
+- **SSH is Tailscale's server.** `services.openssh` stays off; the phone only
+  connects out, through Android's `nc` (`home/phone.nix`).
 - **Pi Roam** is never started automatically: its agents run unsandboxed as you.

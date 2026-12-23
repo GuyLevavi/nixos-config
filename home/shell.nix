@@ -85,6 +85,7 @@ in
     nushell = {
       enable = true;
       settings.show_banner = false;
+      loadSessionVariables = false; # already inherited from fish
       # After fzf, as home-manager orders atuin's, so atuin keeps Ctrl-R.
       extraConfig = lib.mkOrder 2000 ''
         use ${starshipNu}
