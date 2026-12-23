@@ -37,18 +37,20 @@ modules/laptop.nix              # power, lid, bluetooth, touchpad, firmware — 
 home/default.nix                # ownership rule (Noctalia vs Nix), out-of-store symlinks for live files
 home/noctalia.nix               # the shell (user service) + zed/tmux/nvim/opencode palette sync
 home/shell.nix                  # bash->fish exec, starship/zoxide/atuin/fzf, git/delta/lazygit/gh
-home/tmux.nix                   # workmux pkg/config, opencode plugins, claude hooks; tmux.conf in tmux/
-home/lsp.nix                    # shared language-server list (zed + opencode PATH)
+home/tmux.nix                   # workmux pkg/config, opencode + pi plugins, claude hooks; tmux.conf in tmux/
+home/lsp.nix                    # shared language-server list (zed + nvim)
 home/zed.nix                    # Zed editor config
 home/neovim.nix                 # LazyVim bootstrap + nixpkgs plugin set + grammars; user config in nvim/
 home/programs.nix               # terminal, core CLI, media tools
+home/agents.nix                 # opencode 2, pi, Pi Roam — every host, so no desktop/systemd/path assumptions
 home/apps.nix                   # obsidian + rclone Google Drive bisync, spotify
 home/scripts.nix                # rb / update / screen-record / monitor-watch
 hypr/                           # hyprland.lua + binds.lua (Lua config, 0.57+) — edited live, NOT in the nix store
 nvim/                           # LazyVim lua/config + lua/plugins (live); no init.lua
 tmux/                           # tmux.conf — edited live (palette.conf stays runtime)
-opencode/                       # opencode.jsonc + tui.json — edited live
-skills/                         # hand-rolled agent skills, symlinked into opencode + claude
+opencode/                       # opencode.jsonc — edited live
+pkgs/pi-roam/                   # Pi Roam from npm; in neither nixpkgs nor llm-agents
+skills/                         # hand-rolled agent skills, symlinked into opencode + claude + pi
 ```
 
 ## Critical Patterns
@@ -87,7 +89,7 @@ are `pcall`ed, and the literal `require("noctalia")` must stay in
 `hyprland.lua` or Noctalia appends one through the symlink.
 
 The same out-of-store pattern covers `nvim/`, `tmux/tmux.conf`,
-`opencode/{opencode.jsonc,tui.json}` and `skills/` (`home/default.nix`);
+`opencode/opencode.jsonc` and `skills/` (`home/default.nix`);
 `~/.config/tmux/palette.conf` stays runtime-written. `programs.neovim` must
 keep `sideloadInitLua = true` or home-manager writes its own `init.lua` over
 the `nvim/` symlink.
@@ -108,9 +110,8 @@ headless nvim, so `sync_nvim` runs first; `primary` from `hypr/noctalia.lua` for
 non-builtin palettes), `~/.local/state/nvim/theme.lua` (a
 hand-tuned colorscheme plugin per builtin theme, from nixpkgs in
 `home/neovim.nix`) and the opencode theme: a palette-derived custom theme
-`~/.config/opencode/themes/noctalia.json` selected via the `theme` key of
-`~/.local/state/opencode/kv.json` (`tui.json` must stay theme-less or it would
-win). The zed/nvim theme-name map lives in one Nix table next to the script. A
+`~/.config/opencode/themes/noctalia.json` selected via `theme.name` in
+`~/.config/opencode/cli.json` (runtime-owned; opencode 2 ignores `tui.json`). The zed/nvim theme-name map lives in one Nix table next to the script. A
 `home.activation` entry re-runs it after
 `zedSettingsActivation`, because `rb` re-seeds the zed block from Nix and
 `started` doesn't fire on a live session. workmux's config, OpenCode status
@@ -133,8 +134,7 @@ integrations; starship's `shell` module prints `nu` only there.
 
 `home/lsp.nix` is the single language-server list: zed gets it via
 `extraPackages`, nvim via `programs.neovim.extraPackages` (`home/neovim.nix`),
-opencode via a wrapped PATH (`home/programs.nix`). opencode's per-server config
-is `opencode/opencode.jsonc` (repo-owned, symlinked live); zed's choosing
+opencode 2 runs no language servers. zed's choosing
 (basedpyright over pyright, nixd over nil, ruff formatter) is in its
 `userSettings.languages`. Zed is the default editor (`zeditor -w`); nvim is the
 terminal fallback: LazyVim with every plugin from nixpkgs (`home/neovim.nix`,
@@ -144,6 +144,14 @@ right; `ctrl-b` toggles the right dock (there is no left dock for stock `ToggleL
 registry ids downloaded at runtime; removed ones are never uninstalled. With
 `mutableUserSettings = true` activation deep-merges Nix over the live settings
 (Nix wins per key; removed keys linger). Sign-in lives in gnome-keyring.
+
+### Agents: opencode 2, pi, Pi Roam
+
+`home/agents.nix` takes opencode and pi from the `llm-agents` input, so `update`
+moves them with everything else; `pkgs/pi-roam` is bumped by hand. Pi Radius is
+a hosted account, not a package: `pi auth login radius`, or Pi Roam's settings.
+Pi Roam (`pi-roam`, port 8799) is an alpha whose agents run unsandboxed as you,
+so nothing starts it.
 
 ### Adding packages
 

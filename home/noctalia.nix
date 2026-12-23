@@ -173,8 +173,8 @@ let
       }
 
       # opencode's builtin themes only approximate the palette (Ayu's primary
-      # is blue), so generate a custom theme from it and select it via
-      # opencode's kv store; tui.json must stay theme-less or it would win.
+      # is blue), so generate a custom theme from it and select it in cli.json,
+      # which opencode also writes at runtime. One missing key rejects the theme.
       sync_opencode() {
         get_palette || return 0
 
@@ -203,11 +203,20 @@ let
               backgroundElement: $p0,
               border: $p8,
               borderActive: $primary,
+              borderSubtle: $p0,
               selectedListItemText: $bg,
               diffAdded: $p2,
               diffRemoved: $p1,
               diffHighlightAdded: $p10,
               diffHighlightRemoved: $p9,
+              diffContext: $p8,
+              diffHunkHeader: $p6,
+              diffAddedBg: ($p2 + "26"),
+              diffRemovedBg: ($p1 + "26"),
+              diffContextBg: $bg,
+              diffLineNumber: $p8,
+              diffAddedLineNumberBg: ($p2 + "26"),
+              diffRemovedLineNumberBg: ($p1 + "26"),
               syntaxComment: $p8,
               syntaxKeyword: $p3,
               syntaxFunction: $p4,
@@ -215,6 +224,8 @@ let
               syntaxString: $p2,
               syntaxNumber: $p3,
               syntaxType: $p12,
+              syntaxOperator: $p6,
+              syntaxPunctuation: $fg,
               markdownText: $fg,
               markdownHeading: $p4,
               markdownLink: $p6,
@@ -237,14 +248,17 @@ let
           mv -f "$out.tmp" "$out"
         fi
 
-        out="''${XDG_STATE_HOME:-$HOME/.local/state}/opencode/kv.json"
-        mkdir -p "$(dirname "$out")"
+        out="$cfg/opencode/cli.json"
         [ -f "$out" ] || printf '{}\n' >"$out"
-        if jq -e '.theme == "noctalia"' "$out" >/dev/null 2>&1; then
+        if jq -e '.theme.name == "noctalia"' "$out" >/dev/null 2>&1; then
           return 0
         fi
-        jq '.theme = "noctalia"' "$out" >"$out.tmp"
-        mv -f "$out.tmp" "$out"
+        # jq rejects a commented cli.json: leave it alone rather than empty it.
+        if jq '.theme.name = "noctalia"' "$out" >"$out.tmp"; then
+          mv -f "$out.tmp" "$out"
+        else
+          rm -f "$out.tmp"
+        fi
       }
 
       sync_zed || true

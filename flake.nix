@@ -21,6 +21,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # opencode 2 and pi, bumped daily (home/agents.nix). No nixpkgs follows:
+    # that would miss their binary cache, which the ARM hosts lean on.
+    llm-agents.url = "github:numtide/llm-agents.nix";
   };
 
   outputs =

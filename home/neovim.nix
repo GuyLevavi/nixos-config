@@ -1,6 +1,6 @@
 { lib, pkgs, ... }:
 let
-  # Same server list zed and opencode get (home/lsp.nix). Appended to PATH by
+  # Same server list zed gets (home/lsp.nix). Appended to PATH by
   # the wrapper, so a project dev shell's own servers (zls, rust-analyzer) win.
   lspPackages = import ./lsp.nix { inherit pkgs; };
 
