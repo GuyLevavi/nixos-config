@@ -30,10 +30,9 @@ every wired port. Before its first switch:
    ErP/deep sleep, and set "restore on AC power loss" to on. Nix can't set these.
 3. From another machine on the LAN: `nix run nixpkgs#wakeonlan -- <MAC>`.
 
-It runs nouveau, not NVIDIA's driver. Most GTX 7xx cards are Kepler, whose last
-driver (470) predates GBM, so Hyprland can't run on it. The exceptions are the
-Maxwell 745, 750 and 750 Ti: those can use `nvidiaPackages.legacy_580` with
-`open = false` for full clocks. Current drivers support neither.
+It runs nouveau because most GTX 7xx cards are Kepler, whose last NVIDIA driver
+has no GBM, so Hyprland can't start. A Maxwell 745, 750 or 750 Ti could use
+`nvidiaPackages.legacy_580` with `open = false` instead.
 
 ### Phone
 
@@ -68,10 +67,9 @@ bumped from a laptop. `nix-on-droid rollback` undoes a switch.
   ghostty, btop, starship and Firefox colours at runtime, so Stylix is banned
   and `gtk.enable`/`qt.enable` stay `false`. A hook in `home/noctalia.nix`
   syncs Zed, Neovim, tmux and OpenCode, which have no Noctalia template.
-- **You**: `hypr/`, `nvim/`, `tmux/`, `opencode/`, `skills/` — symlinked out of
-  the store, so edits need no rebuild (`hyprctl reload`, tmux `prefix R`).
-  Neovim plugins are the exception: all come from nixpkgs, so a new one is a
-  Nix change.
+- **You**: `hypr/`, `nvim/`, `tmux/` — symlinked out of the store, so edits need
+  no rebuild (`hyprctl reload`, tmux `prefix R`). Neovim plugins are the
+  exception: all come from nixpkgs, so a new one is a Nix change.
 
 Zed's `settings.json` is co-owned: every `rb` deep-merges Nix over it.
 
@@ -88,8 +86,3 @@ Zed's `settings.json` is co-owned: every `rb` deep-merges Nix over it.
   IPC verbs in `hypr/binds.lua` (fails only at runtime).
 - **Never `nix profile install` on the phone.** It creates a profile manifest that
   makes later `nix-on-droid switch` runs fail; add packages to `home/phone.nix`.
-- **`open = true`** in `hosts/gpubox/nvidia.nix` needs Turing or newer (the
-  RTX 4060 is Ada).
-
-Dropping Noctalia touches only `home/noctalia.nix`, `programs.noctalia` in
-`modules/desktop.nix`, and the `noctalia msg` lines in `hypr/binds.lua`.
