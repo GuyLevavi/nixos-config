@@ -35,7 +35,9 @@ Close every session so the app exits, then reopen it. It should print
 ```sh
 nix --extra-experimental-features 'nix-command flakes' shell github:NixOS/nixpkgs/nixos-24.05#git
 git clone https://github.com/GuyLevavi/nixos-config ~/nixos-config
-nix-on-droid switch --flake ~/nixos-config#phone
+nix-on-droid switch --flake ~/nixos-config#phone \
+  --option extra-substituters https://cache.numtide.com \
+  --option extra-trusted-public-keys niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
 ```
 
 Restart the app once more. Afterwards it is `git pull` and `rb`; inputs are

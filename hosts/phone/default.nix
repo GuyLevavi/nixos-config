@@ -10,6 +10,9 @@
     # `nix-shell -p` and `nix shell nixpkgs#…` use the locked nixpkgs; there are no channels.
     nixPath = [ "nixpkgs=${inputs.nixpkgs}" ];
     registry.nixpkgs.flake = inputs.nixpkgs;
+    # Prebuilt pi (home/agents.nix); compiling Rust under proot is not realistic.
+    substituters = [ "https://cache.numtide.com" ];
+    trustedPublicKeys = [ "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=" ];
   };
 
   terminal.font = "${pkgs.nerd-fonts.jetbrains-mono}/share/fonts/truetype/NerdFonts/JetBrainsMono/JetBrainsMonoNerdFontMono-Regular.ttf";
