@@ -29,11 +29,11 @@ sudo nix-env --list-generations --profile /nix/var/nix/profiles/system
 ## Layout
 
 ```
-flake.nix                       # inputs, mkHost, both NixOS hosts, the phone
+flake.nix                       # inputs, mkHost, the NixOS hosts, the phone
 hosts/                          # per-machine settings; hardware-configuration.nix is generated, don't edit
 modules/core.nix                # boot, nix settings, locale, user (bash login shell)
 modules/desktop.nix             # hyprland+uwsm, greetd, pipewire, fonts, podman, noctalia (system)
-modules/laptop.nix              # power, lid, bluetooth, touchpad, firmware — shared; both hosts are laptops
+modules/laptop.nix              # power, lid, bluetooth, touchpad, firmware — cpubox + gpubox only
 hosts/phone/                    # nix-on-droid (aarch64, proot): no NixOS modules apply
 home/phone.nix                  # the phone's home/default.nix: shell.nix + agents.nix + CLI tools, repo at ~/nixos-config
 home/default.nix                # ownership rule (Noctalia vs Nix), out-of-store symlinks for live files
@@ -169,7 +169,8 @@ so nothing starts it.
 - `home/shell.nix` and `home/agents.nix` also run on the phone: no desktop, systemd or
   `/etc/nixos` assumptions there
 - `system.stateVersion` and `home.stateVersion` are `"25.05"` — **do not change**
-- Both hosts import `modules/laptop.nix` — both are laptops
+- `cpubox` and `gpubox` import `modules/laptop.nix`; `oldbox` is an always-on
+  desktop and must not (it masks sleep, and runs nouveau — see `README.md`)
 - `gpubox` uses PRIME **sync** (dGPU always on, no `nvidia-offload` wrapper)
 - Podman is enabled system-wide; activate per-session with
   `systemctl --user enable --now podman.socket`
@@ -177,5 +178,5 @@ so nothing starts it.
   `gdrive`) and a `--resync`; the unit is skipped, not failed, until then
 - `services.openssh` is off on purpose — re-enable only in the same commit that
   adds an `authorizedKeys` entry
-- `zramSwap` is on both hosts (gpubox has no swap device)
+- `zramSwap` is on every host (gpubox has no swap device)
 - The only opened port is **UDP 5353** (avahi/mDNS for driverless printing)

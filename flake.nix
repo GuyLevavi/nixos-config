@@ -1,5 +1,5 @@
 {
-  description = "cpubox / gpubox - Hyprland + Noctalia on NixOS; phone - nix-on-droid";
+  description = "cpubox / gpubox / oldbox - Hyprland + Noctalia on NixOS; phone - nix-on-droid";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -64,6 +64,7 @@
       nixosConfigurations = {
         cpubox = mkHost "cpubox";
         gpubox = mkHost "gpubox";
+        oldbox = mkHost "oldbox";
       };
 
       nixOnDroidConfigurations.phone = inputs.nix-on-droid.lib.nixOnDroidConfiguration {
