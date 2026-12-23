@@ -30,6 +30,7 @@ sudo nix-env --list-generations --profile /nix/var/nix/profiles/system
 
 ```
 flake.nix                       # inputs, mkHost, the NixOS hosts, the phone
+bootstrap.sh                    # first-time setup of any host, via `nix run`; on the phone only bash + coreutils + nix exist
 hosts/                          # per-machine settings; hardware-configuration.nix is generated, don't edit
 modules/core.nix                # boot, nix settings, locale, user (bash login shell)
 modules/desktop.nix             # hyprland+uwsm, greetd, pipewire, fonts, podman, noctalia (system)

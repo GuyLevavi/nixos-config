@@ -12,53 +12,41 @@ Plus an Android phone on nix-on-droid, which gets the terminal half.
 
 ## Bootstrap
 
+One command on any host, on a fresh NixOS install or in the Nix-on-Droid app:
+
 ```sh
-cd /etc/nixos && git add -A    # untracked files are invisible to a flake build
-sudo nixos-rebuild switch --flake .#cpubox    # or .#gpubox, .#oldbox
+nix --extra-experimental-features 'nix-command flakes' run github:GuyLevavi/nixos-config
 ```
 
-Afterwards `rb` rebuilds and `update` bumps inputs first.
+It is `bootstrap.sh`, which also runs from a clone, and is safe to run again.
+
+**On a box** it asks which host this is and for a password for `gl`, clones to
+`/etc/nixos` (keeping the old directory as a backup), regenerates
+`hardware-configuration.nix` if the committed one is for another disk, and
+builds. Then reboot, and commit the hardware file if it changed. NixOS must
+already be installed, in UEFI mode. The first boot removes the installer's own
+user unless it is called `gl`; its home directory stays.
+
+**On the phone** it stops halfway: close every session so the app exits, reopen
+it, and run the command again. The released app's proot breaks on glibc 2.42+,
+and its replacement only takes effect on a restart. When it finishes, restart
+the app once more. Inputs are bumped from a laptop; `nix-on-droid rollback`
+undoes a switch.
+
+Afterwards `rb` rebuilds, and on the boxes `update` bumps inputs first.
 
 ### oldbox
 
 Always on: sleep is masked, user services linger, and Wake-on-LAN is armed on
-every wired port. Before its first switch:
-
-1. Install in UEFI mode (systemd-boot), then replace the placeholder:
-   `nixos-generate-config --show-hardware-config > hosts/oldbox/hardware-configuration.nix`
-2. In the firmware, enable Wake-on-LAN (often "Power on by PCI-E"), disable
-   ErP/deep sleep, and set "restore on AC power loss" to on. Nix can't set these.
-3. From another machine on the LAN: `nix run nixpkgs#wakeonlan -- <MAC>`.
+every wired port. In the firmware, enable Wake-on-LAN (often "Power on by
+PCI-E"), disable ErP/deep sleep, and set "restore on AC power loss" to on. Nix
+can't set these. To wake it from another machine on the LAN:
+`nix run nixpkgs#wakeonlan -- <MAC>`.
 
 It runs nouveau, not NVIDIA's driver. Most GTX 7xx cards are Kepler, whose last
 driver (470) predates GBM, so Hyprland can't run on it. The exceptions are the
 Maxwell 745, 750 and 750 Ti: those can use `nvidiaPackages.legacy_580` with
 `open = false` for full clocks. Current drivers support neither.
-
-### Phone
-
-The proot in the released app breaks on glibc 2.42+, so replace it before the
-first switch. In the Nix-on-Droid app:
-
-```sh
-p=/nix/store/dvf2ck9bkw7yyrlkjk87xz1anaxsgrd6-proot-termux-static-aarch64-unknown-linux-android-unstable-2026-02-20
-nix-store -r $p
-cp $p/bin/proot-static /bin/.proot-static.new && chmod u+w /bin/.proot-static.new
-```
-
-Close every session so the app exits, then reopen it. It should print
-"Installing new proot-static...". Then:
-
-```sh
-nix --extra-experimental-features 'nix-command flakes' shell github:NixOS/nixpkgs/nixos-24.05#git
-git clone https://github.com/GuyLevavi/nixos-config ~/nixos-config
-nix-on-droid switch --flake ~/nixos-config#phone \
-  --option extra-substituters https://cache.numtide.com \
-  --option extra-trusted-public-keys niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
-```
-
-Restart the app once more. Afterwards it is `git pull` and `rb`; inputs are
-bumped from a laptop. `nix-on-droid rollback` undoes a switch.
 
 ## Who owns what
 

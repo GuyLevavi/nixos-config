@@ -1,5 +1,4 @@
-# PLACEHOLDER so the flake evaluates: replace with this machine's own
-# `nixos-generate-config --show-hardware-config` before the first switch.
+# PLACEHOLDER so the flake evaluates: bootstrap.sh replaces it on the machine.
 { lib, modulesPath, ... }:
 {
   imports = [ (modulesPath + "/installer/scan/not-detected.nix") ];
