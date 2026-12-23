@@ -4,6 +4,8 @@
   time.timeZone = "Asia/Jerusalem";
 
   nix = {
+    # 2.35 finds no files under proot, so activation fails (nix-on-droid#553).
+    package = pkgs.nixVersions.nix_2_34;
     extraOptions = ''
       experimental-features = nix-command flakes
     '';
