@@ -55,7 +55,8 @@ New user packages go in `home/programs.nix`, NVIDIA-only ones in
   stay in `hypr/hyprland.lua`, or Noctalia appends one through the symlink.
 - **Theming belongs to Noctalia at runtime.** No Stylix, and `gtk.enable` and
   `qt.enable` stay `false`: home-manager must not write the files Noctalia does.
-  Zed, tmux, nvim and opencode are synced by a script in `home/noctalia.nix`.
+  Zed and nvim are synced by a script in `home/noctalia.nix`; tmux and opencode
+  follow the terminal's colours.
 - **Noctalia runs as the user service** in `home/noctalia.nix`; don't also enable
   the system one in `modules/desktop.nix`.
 - **Gaps and bar geometry are one constant, 8,** in both `hypr/hyprland.lua` and

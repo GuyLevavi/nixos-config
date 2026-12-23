@@ -24,9 +24,7 @@ in
     pkgs.tmux # config is repo-owned: tmux/tmux.conf
   ];
 
-  # tmux.conf is symlinked out of the store (home/default.nix); colours come
-  # from palette.conf, written at runtime by noctalia-theme-sync
-  # (home/noctalia.nix). The ANSI fallback block lives in tmux/tmux.conf.
+  # tmux.conf is symlinked out of the store (home/default.nix).
   xdg.configFile = {
     "workmux/config.yaml".text = ''
       nerdfont: true
