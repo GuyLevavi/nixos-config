@@ -12,7 +12,8 @@ Plus an Android phone on nix-on-droid, which gets the terminal half.
 
 ## Bootstrap
 
-One command on any host, on a fresh NixOS install or in the Nix-on-Droid app:
+One command on any host, on a fresh NixOS install or in the Nix-on-Droid app
+(for the NixOS installer, see below):
 
 ```sh
 nix --extra-experimental-features 'nix-command flakes' run github:GuyLevavi/nixos-config
@@ -23,9 +24,20 @@ It is `bootstrap.sh`, which also runs from a clone, and is safe to run again.
 **On a box** it asks which host this is and for a password for `gl`, clones to
 `/etc/nixos` (keeping the old directory as a backup), regenerates
 `hardware-configuration.nix` if the committed one is for another disk, and
-builds. Then reboot, and commit the hardware file if it changed. NixOS must
-already be installed, in UEFI mode. The first boot removes the installer's own
+builds. Then reboot, and commit the hardware file if it changed. The first boot removes the installer's own
 user unless it is called `gl`; its home directory stays.
+
+**In the NixOS installer** (minimal is enough, booted from the stick's `UEFI:`
+entry, with network) it installs from scratch:
+
+```sh
+git clone https://github.com/GuyLevavi/nixos-config
+nixos-config/bootstrap.sh oldbox
+```
+
+It asks for a password for `gl` and which disk to erase, then needs nothing
+more. It never offers USB disks. If it fails after erasing, run it again and it
+carries on.
 
 **On the phone** it stops halfway: close every session so the app exits, reopen
 it, and run the command again. The released app's proot breaks on glibc 2.42+,
