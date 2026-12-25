@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # First-time setup of any host; safe to re-run. Usage: bootstrap.sh [host]
+# In the NixOS installer it erases a disk you pick and installs to it.
 # A stock phone has only bash, coreutils and nix: no grep, sed or git.
 set -euo pipefail
 
@@ -79,14 +80,112 @@ pick_host() {
   done
 }
 
+ask_password() {
+  local again
+  while :; do
+    read -rsp "Choose a password for $1: " password && echo
+    read -rsp "Same again: " again && echo
+    [ -z "$password" ] || [ "$password" != "$again" ] || return 0
+    echo "Empty or not the same; try again."
+  done
+}
+
+pick_disk() {
+  local name tran type size disks=()
+  # USB is skipped so the installer stick can't be picked; the size drops zram.
+  while read -r name type size tran; do
+    if [ "$type" = disk ] && [ "$tran" != usb ] && [ "$size" -ge 30000000000 ]; then
+      disks+=("$name")
+    fi
+  done < <(lsblk -bdnro NAME,TYPE,SIZE,TRAN)
+  [ ${#disks[@]} -gt 0 ] || die "no internal disk of 30 GB or more found."
+
+  say "Disks in this machine"
+  lsblk -o NAME,SIZE,MODEL,FSTYPE,LABEL "${disks[@]/#//dev/}"
+  printf '\nEVERYTHING on the disk you name will be erased. Ctrl-C stops here.\n'
+  while :; do
+    read -rp "Disk to erase (${disks[*]}): " name || die "no disk chosen."
+    if [ -n "$name" ] && [[ " ${disks[*]} " == *" $name "* ]]; then
+      disk=/dev/$name
+      return
+    fi
+  done
+}
+
+format_disk() {
+  local node type parts
+  if mountpoint -q /mnt; then umount -R /mnt; fi
+  # Let go of what the installer activated from the old system; children first.
+  while read -r node type; do
+    swapoff "$node" 2>/dev/null || true
+    umount -A "$node" 2>/dev/null || true
+    case $type in
+      disk | part) ;;
+      raid*) mdadm --stop "$node" || true ;;
+      *) dmsetup remove "$node" || true ;;
+    esac
+  done < <(lsblk -nrpo NAME,TYPE "$1" | tac)
+
+  # sfdisk refuses a disk that is still in use, which is wanted here.
+  sfdisk --quiet --wipe always --wipe-partitions always "$1" <<'EOF'
+label: gpt
+size=1GiB, type=U, name=boot
+type=L, name=nixos
+EOF
+  udevadm settle
+  mapfile -t parts < <(lsblk -nrpo NAME,TYPE "$1" | awk '$2 == "part" { print $1 }')
+  [ ${#parts[@]} -eq 2 ] || die "expected 2 partitions on $1, found ${#parts[@]}."
+  mkfs.vfat -F 32 -n BOOT "${parts[0]}"
+  mkfs.ext4 -qF -L nixos "${parts[1]}"
+  mount "${parts[1]}" /mnt
+  mount --mkdir -o umask=0077 "${parts[0]}" /mnt/boot
+}
+
+install_box() {
+  local host=$1 user=$2 repo=/mnt/etc/nixos hardware password disk
+  hardware=hosts/$host/hardware-configuration.nix
+
+  if mountpoint -q /mnt/boot && [ -e "$repo/.git" ]; then
+    say "Continuing the install on /mnt (to start over: umount -R /mnt)"
+    ask_password "$user"
+  else
+    say "Checking the network and the config"
+    nix eval --raw "path:$src#nixosConfigurations.$host.config.networking.hostName" >/dev/null
+    ask_password "$user"
+    pick_disk
+    say "Erasing $disk"
+    mkdir -p /mnt
+    format_disk "$disk"
+  fi
+
+  need_git
+  sync_repo "$repo"
+  nixos-generate-config --root /mnt --show-hardware-config >"$repo/$hardware.tmp"
+  mv "$repo/$hardware.tmp" "$repo/$hardware"
+  git -C "$repo" add "$hardware"
+
+  say "Installing $host (a long download; nothing more to answer)"
+  nixos-install --root /mnt --flake "$repo#$host" --no-root-passwd --no-channel-copy
+  printf '%s:%s\n' "$user" "$password" |
+    nixos-enter --root /mnt -c "chpasswd && chown -R $user:users /etc/nixos"
+
+  say "Done. Run 'sudo reboot', pull the stick out, and log in as $user."
+  echo "Then commit and push $hardware from /etc/nixos."
+}
+
 box() {
   local host user=gl repo=/etc/nixos shadow uuid hardware backup
   [ -e /etc/NIXOS ] || die "this is neither NixOS nor Nix-on-Droid."
-  case $(findmnt -no FSTYPE /) in
-    tmpfs | overlay) die "this is the installer. Install NixOS and boot into it first." ;;
-  esac
-  [ -d /sys/firmware/efi ] || die "booted in legacy BIOS mode; this config needs a UEFI install."
+  [ -d /sys/firmware/efi ] ||
+    die "booted in legacy BIOS mode, and this config needs UEFI. In the installer: reboot and pick the stick's entry that starts with 'UEFI:'."
   pick_host "$@"
+  case $(findmnt -no FSTYPE /) in
+    tmpfs | overlay)
+      [ "$(id -u)" = 0 ] || exec sudo bash "$src/bootstrap.sh" "$host"
+      install_box "$host" "$user"
+      return
+      ;;
+  esac
 
   # Without a password here, the first boot has no account that can log in: the
   # installer's own user is removed unless it has this name.
