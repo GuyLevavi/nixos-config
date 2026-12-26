@@ -55,6 +55,9 @@ PCI-E"), disable ErP/deep sleep, and set "restore on AC power loss" to on. Nix
 can't set these. To wake it from another machine on the LAN:
 `nix run nixpkgs#wakeonlan -- <MAC>`.
 
+opencode's server starts at boot there, so the paired phone app can reconnect
+without anyone logging in.
+
 Its driver is pinned to the 580 legacy branch, the last one for the GTX 970.
 Don't move it to the default driver: newer branches don't support the card.
 
