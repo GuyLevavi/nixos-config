@@ -137,8 +137,11 @@ EOF
   [ ${#parts[@]} -eq 2 ] || die "expected 2 partitions on $1, found ${#parts[@]}."
   mkfs.vfat -F 32 -n BOOT "${parts[0]}"
   mkfs.ext4 -qF -L nixos "${parts[1]}"
-  mount "${parts[1]}" /mnt
-  mount --mkdir -o umask=0077 "${parts[0]}" /mnt/boot
+  udevadm settle # nixos-generate-config needs the new by-uuid links
+  # Name the types: right after mkfs, detection can fail, and mount then tries
+  # only loaded filesystems, which in a fresh installer lack ext4.
+  mount -t ext4 "${parts[1]}" /mnt
+  mount -t vfat --mkdir -o umask=0077 "${parts[0]}" /mnt/boot
 }
 
 install_box() {
