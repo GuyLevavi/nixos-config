@@ -24,8 +24,8 @@ hl.config({
     },
 
     cursor = {
-        -- Hide after 4s idle; any motion brings it back.
-        inactive_timeout = 4,
+        -- Hide after 30s idle; any motion brings it back.
+        inactive_timeout = 30,
         -- ...and immediately on typing (off by default in Hyprland).
         hide_on_key_press = true,
     },

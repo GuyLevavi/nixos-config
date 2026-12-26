@@ -7,7 +7,7 @@ Plus an Android phone on nix-on-droid, which gets the terminal half.
 | -------- | -------------------------------------------- |
 | `cpubox` | integrated only                              |
 | `gpubox` | iGPU + NVIDIA, PRIME sync (Steam lives here) |
-| `oldbox` | GTX 7xx on nouveau; desktop, always on       |
+| `oldbox` | GTX 970; desktop, always on                  |
 | `phone`  | none: terminal only, not NixOS               |
 
 ## Bootstrap
@@ -55,9 +55,8 @@ PCI-E"), disable ErP/deep sleep, and set "restore on AC power loss" to on. Nix
 can't set these. To wake it from another machine on the LAN:
 `nix run nixpkgs#wakeonlan -- <MAC>`.
 
-It runs nouveau because most GTX 7xx cards are Kepler, whose last NVIDIA driver
-has no GBM, so Hyprland can't start. A Maxwell 745, 750 or 750 Ti could use
-`nvidiaPackages.legacy_580` with `open = false` instead.
+Its driver is pinned to the 580 legacy branch, the last one for the GTX 970.
+Don't move it to the default driver: newer branches don't support the card.
 
 ## Who owns what
 
