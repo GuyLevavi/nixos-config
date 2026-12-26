@@ -40,7 +40,7 @@ pkgs/pi-roam/        # packaged from npm, bumped by hand
 ```
 
 New user packages go in `home/programs.nix`, NVIDIA-only ones in
-`hosts/gpubox/nvidia.nix`, phone ones in `home/phone.nix`.
+`hosts/<machine>/nvidia.nix`, phone ones in `home/phone.nix`.
 
 ## Rules
 

@@ -2,12 +2,10 @@
 {
   imports = [
     ./hardware-configuration.nix
+    ./nvidia.nix
     ../../modules/core.nix
     ../../modules/desktop.nix
   ];
-
-  # No NVIDIA driver on purpose: Kepler's last one (470) has no GBM, so Hyprland
-  # can't start on it. In-tree nouveau covers every GTX 7xx (README).
 
   # Always on: mask sleep so no idle rule, menu or app can take it offline.
   systemd.targets = {
