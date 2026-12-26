@@ -3,6 +3,7 @@
   imports = [
     ./hardware-configuration.nix
     ./nvidia.nix
+    ./opencode.nix
     ../../modules/core.nix
     ../../modules/desktop.nix
   ];
