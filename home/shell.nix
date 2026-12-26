@@ -56,6 +56,11 @@ in
       initExtra = ''
         if [[ $- == *i* ]] && [[ -t 0 && -t 1 ]] &&
           [[ "$(${pkgs.procps}/bin/ps -o comm= -p $PPID 2>/dev/null)" != fish ]]; then
+          # Which machine this is; not in tmux splits, where it would fill the pane.
+          if [[ $TERM != dumb ]] && { [[ -z $TMUX_PANE ]] ||
+            [[ "$(tmux display -p -t "$TMUX_PANE" '#{window_panes}' 2>/dev/null)" == 1 ]]; }; then
+            fastfetch
+          fi
           exec ${pkgs.fish}/bin/fish
         fi
       '';
@@ -78,6 +83,30 @@ in
       shellAliases = {
         cat = "bat -p";
         lg = "lazygit";
+      };
+    };
+
+    # Shown by bash above; modules a machine lacks (the phone, most) print nothing.
+    fastfetch = {
+      enable = true;
+      package = pkgs.fastfetch-unwrapped;
+      settings = {
+        logo.source = "nixos_small";
+        modules = [
+          "title"
+          "os"
+          "host"
+          "uptime"
+          "cpu"
+          "gpu"
+          "memory"
+          {
+            type = "disk";
+            folders = "/";
+          }
+          "localip"
+          "battery"
+        ];
       };
     };
 
